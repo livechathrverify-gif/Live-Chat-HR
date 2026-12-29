@@ -1,11 +1,8 @@
 {
   "name": "live-chat-hr",
   "version": "2.0.0",
-  "description": "Live Chat HR - Full Messenger & Admin Suite",
   "main": "index.js",
-  "scripts": {
-    "start": "node index.js"
-  },
+  "scripts": { "start": "node index.js" },
   "dependencies": {
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",

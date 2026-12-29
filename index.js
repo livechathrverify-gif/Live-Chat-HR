@@ -69,6 +69,30 @@ const settingSchema = new mongoose.Schema({
 const Setting = mongoose.model('Setting', settingSchema);
 async function getSettings() { let s = await Setting.findOne({ key: 'global' }); if (!s) s = await Setting.create({ key: 'global' }); return s; }
 
+
+app.post("/api/auth", async (req, res) => {
+  try {
+    const sys = await getSettings();
+    if (sys.maintenance) return res.status(503).json({ error: "App is currently under maintenance." });
+    const { name, contact, password } = req.body;
+    if (!contact || !password) return res.status(400).json({ error: "Email/Phone and Password required!" });
+    if (password.length < 8) return res.status(400).json({ error: "Password must be at least 8 characters!" });
+    const clean = contact.trim().toLowerCase();
+    let user = await User.findOne({ $or: [{ contact: clean }, { email: clean }, { phone: clean }] });
+    if (!user) {
+      if (!name || !name.trim()) return res.status(400).json({ error: "Full Name is required to create account!" });
+      const isEmail = clean.includes("@");
+      user = await User.create({ name: name.trim(), contact: clean, email: isEmail ? clean : "", phone: !isEmail ? clean : "", password });
+    } else {
+      if (user.isBanned) return res.status(403).json({ error: "Account suspended by Admin!" });
+      if (user.password && user.password !== password) return res.status(401).json({ error: "Wrong password!" });
+      if (!user.password) { user.password = password; await user.save(); }
+    }
+    user = await User.findById(user._id).populate("friends", "name contact email phone avatar").populate("friendRequests", "name contact email phone avatar").populate("sentRequests", "name contact email phone avatar");
+    res.json({ success: true, user });
+  } catch (err) { res.status(500).json({ error: "Authentication failed!" }); }
+});
+
 app.post('/api/send-otp', async (req, res) => {
   try {
     const sys = await getSettings();
@@ -182,9 +206,21 @@ app.get('/api/messages', async (req, res) => {
 });
 
 app.post('/api/messages/delete', async (req, res) => {
-  const { messageId, userId } = req.body;
-  const msg = await Message.findById(messageId);
-  if (!msg || msg.sender.toString() !== userId) return res.status(403).json({ error: 'Denied' });
+  try {
+    const { messageId, userId } = req.body;
+    const msg = await Message.findById(messageId);
+    if (!msg || String(msg.sender) !== String(userId)) return res.status(403).json({ error: "Denied" });
+    if (msg.mediaUrl) { try { const fp = path.join(__dirname, "public", msg.mediaUrl); if (fs.existsSync(fp)) fs.unlinkSync(fp); } catch(e){} }
+    msg.isDeleted = true; msg.text = "This message was deleted"; msg.mediaUrl = ""; msg.mediaType = "none"; msg.extraData = null;
+    await msg.save();
+    if (msg.groupId) io.to(String(msg.groupId)).emit("message_deleted", { messageId: String(messageId) });
+    else {
+      if (msg.receiver) io.to(String(msg.receiver)).emit("message_deleted", { messageId: String(messageId) });
+      io.to(String(msg.sender)).emit("message_deleted", { messageId: String(messageId) });
+    }
+    res.json({ success: true });
+  } catch (err) { res.status(500).json({ error: "Delete error" }); }
+});
   if (msg.mediaUrl) { const fp = path.join(__dirname, 'public', msg.mediaUrl); if (fs.existsSync(fp)) fs.unlinkSync(fp); }
   msg.isDeleted = true; msg.text = 'This message was deleted'; msg.mediaUrl = ''; msg.mediaType = 'none';
   await msg.save();

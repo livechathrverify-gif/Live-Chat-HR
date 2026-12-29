@@ -72,10 +72,13 @@
   <div class="ptr-spinner" id="ptrBox"><div class="ptr-circle" id="ptrCir"></div></div>
   <div id="auth">
     <div class="box">
-      <div class="logo">💬</div><h1>Live Chat HR</h1><p class="sub">Verify Email to Sign Up or Login</p>
-      <div id="otp1"><input type="email" id="aemail" placeholder="Enter your Email Address"><button class="btn" id="sendOtpBtn" onclick="sendOtp()">Send Verification Code</button><p style="text-align:center;margin-top:14px;color:var(--accent);cursor:pointer;font-size:13px" onclick="otp1.style.display='none';passBox.style.display='block'">Login with Password instead</p></div>
-      <div id="otp2" style="display:none"><div id="newFields"><input type="text" id="aname" placeholder="Your Full Name"><div class="pw-wrap"><input type="password" id="anewpw" placeholder="Set Password (Min 8 chars, optional)"><span class="eye" onclick="togEye('anewpw')">👁️</span></div></div><input type="text" id="acode" placeholder="6-Digit Code from Email" maxlength="6" style="text-align:center;letter-spacing:4px;font-size:18px;font-weight:bold"><button class="btn" onclick="verifyOtp()">Verify & Enter Chat</button><p style="text-align:center;margin-top:12px;color:var(--sub);cursor:pointer;font-size:13px" onclick="otp2.style.display='none';otp1.style.display='block'">Change Email</p></div>
-      <div id="passBox" style="display:none"><input type="text" id="pcontact" placeholder="Email or Phone Number"><div class="pw-wrap"><input type="password" id="ppw" placeholder="Password"><span class="eye" onclick="togEye('ppw')">👁️</span></div><button class="btn" onclick="loginPass()">Login</button><p style="text-align:center;margin-top:14px;color:var(--accent);cursor:pointer;font-size:13px" onclick="passBox.style.display='none';otp1.style.display='block'">Sign Up / Login via Email Code</p></div>
+      <div class="logo">💬</div>
+      <h1>Live Chat HR</h1>
+      <p class="sub">Sign Up or Login Instantly</p>
+      <input type="text" id="aname" placeholder="Full Name (Required for new account)">
+      <input type="text" id="acontact" placeholder="Email or Phone Number">
+      <div class="pw-wrap"><input type="password" id="apass" placeholder="Password (Min 8 characters)"><span class="eye" onclick="togEye('apass')">👁️</span></div>
+      <button class="btn" id="authBtn" onclick="doAuth()">Continue</button>
     </div>
   </div>
   <div id="app">
@@ -129,9 +132,12 @@
     const dict={en:{chats:'Chats',reqs:'Requests',search:'🔍 Search Name, Email, or Phone...',msg:'Message',empty:'Select a chat or search to add friends',pTitle:'Profile & Theme Settings',save:'Save Profile'},bn:{chats:'চ্যাট ও গ্রুপ',reqs:'রিকোয়েস্ট',search:'🔍 নাম, ইমেইল বা নাম্বার খুঁজুন...',msg:'মেসেজ লিখুন',empty:'বন্ধু বা গ্রুপ সিলেক্ট করে মেসেজ দিন',pTitle:'প্রোফাইল ও থিম সেটিংস',save:'সেভ করুন'}};
     function applyLang(){const l=dict[(me&&me.language)||'en'];tc.innerText=l.chats;tr.innerHTML=l.reqs+` <span class="badge" id="rb" style="display:${(me&&me.friendRequests&&me.friendRequests.length)?'inline':'none'}">${(me&&me.friendRequests)?me.friendRequests.length:0}</span>`;sq.placeholder=l.search;mi.placeholder=l.msg;if(document.getElementById('emptyTxt'))emptyTxt.innerText=l.empty;pTitle.innerText=l.pTitle;psaveBtn.innerText=l.save}
     if(me){applyTheme(me.theme);startApp()}
-    async function sendOtp(){sendOtpBtn.innerText='Sending...';sendOtpBtn.disabled=true;const d=await(await fetch('/api/send-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:aemail.value})})).json();sendOtpBtn.innerText='Send Verification Code';sendOtpBtn.disabled=false;if(d.success){otp1.style.display='none';otp2.style.display='block';newFields.style.display=d.isNewUser?'block':'none';alert('6-Digit code sent to your Email!')}else alert(d.error)}
-    async function verifyOtp(){const d=await(await fetch('/api/verify-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:aname.value,email:aemail.value,code:acode.value,password:anewpw.value})})).json();if(d.success){me=d.user;localStorage.setItem('hr_u',JSON.stringify(me));applyTheme(me.theme);startApp()}else alert(d.error)}
-    async function loginPass(){const d=await(await fetch('/api/login-pass',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contact:pcontact.value,password:ppw.value})})).json();if(d.success){me=d.user;localStorage.setItem('hr_u',JSON.stringify(me));applyTheme(me.theme);startApp()}else alert(d.error)}
+    async function doAuth(){
+      authBtn.innerText="Please wait..."; authBtn.disabled=true;
+      const d=await(await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({name:aname.value,contact:acontact.value,password:apass.value})})).json();
+      authBtn.innerText="Continue"; authBtn.disabled=false;
+      if(d.success){me=d.user;localStorage.setItem("hr_u",JSON.stringify(me));applyTheme(me.theme);startApp()}else alert(d.error);
+    }
     async function startApp(){document.getElementById('auth').style.display='none';app.style.display='flex';socket.emit('join',me._id);applyLang();await loadMe()}
     async function loadMe(){const r=await fetch('/api/user/'+me._id);if(!r.ok){localStorage.removeItem('hr_u');return location.reload()}const d=await r.json();me=d.user;grps=d.groups||[];localStorage.setItem('hr_u',JSON.stringify(me));applyTheme(me.theme);applyLang();if(d.announcement){annBar.innerText='📢 '+d.announcement;annBar.style.display='block'}else annBar.style.display='none';grps.forEach(g=>socket.emit('join_group',g._id));if(!sq.value.trim())renderList()}
     function openProf(){pname.value=me.name;pemail.value=me.email||'';pphone.value=me.phone||'';ppass.value=me.password||'';ptheme.value=me.theme||'wa-dark';plang.value=me.language||'en';tempAv=me.avatar||'';pavPreview.innerHTML=tempAv?`<img src="${tempAv}">`:me.name[0].toUpperCase();pmod.style.display='flex'}
@@ -161,7 +167,7 @@
 
     function sendRec(){shouldSendVoice=true;if(mr&&mr.state!=='inactive')mr.stop()}
     function react(messageId,emoji){socket.emit('react_message',{messageId,userId:me._id,emoji})}
-    async function delM(messageId){if(confirm('Delete for everyone?'))await fetch('/api/messages/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messageId,userId:me._id})})}
+    async function delM(messageId){if(confirm("Delete for everyone?")){const r=await(await fetch("/api/messages/delete",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messageId,userId:me._id})})).json();if(r.success){const el=document.getElementById("mb-"+messageId);if(el)el.innerHTML="<i style=\"opacity:.7\">🚫 This message was deleted</i>"}}}
     socket.on('online_users',ids=>{onl=ids;if(!sq.value)renderList()});
     socket.on('request_update',loadMe);
     socket.on('force_logout',()=>{localStorage.removeItem('hr_u');location.reload()});

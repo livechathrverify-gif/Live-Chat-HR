@@ -1,169 +1,398 @@
-const express = require("express");
-const http = require("http");
-const { Server } = require("socket.io");
-const fs = require("fs");
-const mongoose = require("mongoose");
+require('dotenv').config();
+const express = require('express');
+const http = require('http');
+const { Server } = require('socket.io');
+const mongoose = require('mongoose');
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs');
+const cors = require('cors');
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server, { maxHttpBufferSize: 15e6 });
+const io = new Server(server, {
+  cors: { origin: "*", methods: ["GET", "POST"] }
+});
 
-app.use(express.urlencoded({ extended: true, limit: "15mb" }));
-app.use(express.json({ limit: "15mb" }));
+app.use(cors());
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+app.use(express.static(path.join(__dirname, 'public')));
 
-const MONGO_URI = "mongodb+srv://livechathrverify_db_user:Hridoy03924859@cluster0.uhxpghg.mongodb.net/livechat?retryWrites=true&w=majority";
-
-let useDb = false;
-let UserModel, MsgModel;
-
-mongoose.connect(MONGO_URI).then(() => {
-  console.log("MongoDB Connected!");
-  useDb = true;
-}).catch(err => console.log("DB Error:", err));
-
-UserModel = mongoose.model("User", new mongoose.Schema({
-  id: String, name: String, phone: String, pass: String, bio: String, dp: String
-}));
-MsgModel = mongoose.model("Message", new mongoose.Schema({
-  msgId: String, room: String, userId: String, user: String, dp: String,
-  text: String, image: String, audio: String, time: String, seen: Boolean, reaction: String
-}));
-
-let history = fs.existsSync("messages.json") ? JSON.parse(fs.readFileSync("messages.json")) : [];
-let users = fs.existsSync("users.json") ? JSON.parse(fs.readFileSync("users.json")) : {};
-
-function saveLocal() {
-  fs.writeFileSync("users.json", JSON.stringify(users, null, 2));
-  fs.writeFileSync("messages.json", JSON.stringify(history));
+const uploadDir = path.join(__dirname, 'public/uploads');
+if (!fs.existsSync(uploadDir)) {
+  fs.mkdirSync(uploadDir, { recursive: true });
 }
 
-app.get("/", (req, res) => res.sendFile(__dirname + "/index.html"));
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, uploadDir),
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, uniqueSuffix + path.extname(file.originalname));
+  }
+});
+const upload = multer({ storage, limits: { fileSize: 50 * 1024 * 1024 } });
 
-app.get("/users", async (req, res) => {
-  const list = useDb ? await UserModel.find({}) : Object.values(users);
-  let cards = list.map(u => `
-    <div style="border:1px solid #ccc;padding:10px;margin:10px;border-radius:8px;font-family:sans-serif;display:flex;align-items:center;gap:12px;">
-      ${u.dp ? `<img src="${u.dp}" style="width:50px;height:50px;border-radius:50%;object-fit:cover;">` : `<div style="width:50px;height:50px;border-radius:50%;background:#0084ff;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;">${u.name.charAt(0)}</div>`}
-      <div>
-        <b>Name:</b> ${u.name} <br>
-        <b>Email:</b> ${u.id} <br>
-        <b>Mobile:</b> ${u.phone || "N/A"} <br>
-        <a href="/del?id=${encodeURIComponent(u.id)}" style="color:red;">Delete User</a>
-      </div>
-    </div>
-  `).join("");
-  res.send(`<html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><h2>All Users (${list.length})</h2><a href="/clear" style="background:red;color:white;padding:5px 10px;text-decoration:none;border-radius:4px;">Clear All Chat</a><hr>${cards}</body></html>`);
+const MONGO_URI = process.env.MONGO_URI || "আপনার_MONGODB_CONNECTION_STRING_এখানে_দিন";
+mongoose.connect(MONGO_URI)
+  .then(() => console.log('MongoDB Connected!'))
+  .catch(err => console.error('DB Error:', err));
+
+const userSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  phone: { type: String, required: true, unique: true },
+  password: { type: String, required: true },
+  avatar: { type: String, default: '' },
+  friends: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  friendRequests: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  sentRequests: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  createdAt: { type: Date, default: Date.now }
+});
+const User = mongoose.model('User', userSchema);
+
+const groupSchema = new mongoose.Schema({
+  name: { type: String, required: true },
+  admin: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
+  members: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  createdAt: { type: Date, default: Date.now }
+});
+const Group = mongoose.model('Group', groupSchema);
+
+const messageSchema = new mongoose.Schema({
+  sender: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
+  receiver: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
+  groupId: { type: mongoose.Schema.Types.ObjectId, ref: 'Group', default: null },
+  text: { type: String, default: '' },
+  mediaUrl: { type: String, default: '' },
+  mediaType: { type: String, enum: ['none', 'image', 'video', 'audio'], default: 'none' },
+  reactions: [{ userId: String, emoji: String }],
+  isDeleted: { type: Boolean, default: false },
+  seen: { type: Boolean, default: false },
+  createdAt: { type: Date, default: Date.now }
+});
+const Message = mongoose.model('Message', messageSchema);
+
+const ADMIN_USER = process.env.ADMIN_USER || "admin";
+const ADMIN_PASS = process.env.ADMIN_PASS || "hr123456";
+
+app.post('/api/register', async (req, res) => {
+  try {
+    const { name, phone, password } = req.body;
+    const exists = await User.findOne({ phone });
+    if (exists) return res.status(400).json({ error: 'এই নাম্বার দিয়ে ইতিমধ্যে অ্যাকাউন্ট খোলা আছে!' });
+    const user = await User.create({ name, phone, password });
+    res.json({ success: true, user });
+  } catch (err) {
+    res.status(500).json({ error: 'রেজিস্ট্রেশন ব্যর্থ হয়েছে' });
+  }
 });
 
-app.get("/del", async (req, res) => {
-  if (useDb) await UserModel.deleteOne({ id: req.query.id });
-  else { delete users[req.query.id]; saveLocal(); }
-  res.redirect("/users");
+app.post('/api/login', async (req, res) => {
+  try {
+    const { phone, password } = req.body;
+    const user = await User.findOne({ phone, password })
+      .populate('friends', 'name phone avatar')
+      .populate('friendRequests', 'name phone avatar')
+      .populate('sentRequests', 'name phone avatar');
+    if (!user) return res.status(401).json({ error: 'ভুল নাম্বার অথবা পাসওয়ার্ড!' });
+    res.json({ success: true, user });
+  } catch (err) {
+    res.status(500).json({ error: 'লগইন সমস্যা হয়েছে' });
+  }
 });
 
-app.get("/clear", async (req, res) => {
-  if (useDb) await MsgModel.deleteMany({});
-  else { history = []; saveLocal(); }
-  res.redirect("/users");
+app.get('/api/user/:id', async (req, res) => {
+  try {
+    const user = await User.findById(req.params.id)
+      .populate('friends', 'name phone avatar')
+      .populate('friendRequests', 'name phone avatar')
+      .populate('sentRequests', 'name phone avatar');
+    if (!user) return res.status(404).json({ error: 'ইউজার পাওয়া যায়নি' });
+    const groups = await Group.find({ members: req.params.id }).populate('members', 'name phone');
+    res.json({ user, groups });
+  } catch (err) {
+    res.status(500).json({ error: 'ডাটা লোড হয়নি' });
+  }
 });
 
-io.on("connection", (socket) => {
-  socket.on("signup", async (d, cb) => {
-    if (useDb) {
-      const exists = await UserModel.findOne({ $or: [{ id: d.id }, { phone: d.phone }] });
-      if (exists) return cb({ ok: false, msg: "ইমেইল বা মোবাইল নম্বর দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে!" });
-      const newUser = await UserModel.create({ id: d.id, name: d.name, phone: d.phone, pass: d.pass, bio: "Hey there! I am using Live Chat HR.", dp: "" });
-      io.emit("users updated");
-      return cb({ ok: true, user: newUser });
+app.get('/api/search', async (req, res) => {
+  try {
+    const { q, currentUserId } = req.query;
+    if (!q || q.trim().length < 1) return res.json([]);
+    const users = await User.find({
+      _id: { $ne: currentUserId },
+      $or: [
+        { name: { $regex: q, $options: 'i' } },
+        { phone: { $regex: q, $options: 'i' } }
+      ]
+    }).select('name phone avatar');
+    res.json(users);
+  } catch (err) {
+    res.status(500).json({ error: 'সার্চ করা যায়নি' });
+  }
+});
+
+app.post('/api/friend-request/send', async (req, res) => {
+  try {
+    const { fromId, toId } = req.body;
+    const sender = await User.findById(fromId);
+    const receiver = await User.findById(toId);
+    if (!sender || !receiver) return res.status(404).json({ error: 'ইউজার পাওয়া যায়নি' });
+
+    if (sender.friends.includes(toId)) return res.status(400).json({ error: 'ইতিমধ্যে বন্ধু তালিকায় আছেন' });
+    if (!receiver.friendRequests.includes(fromId)) {
+      receiver.friendRequests.push(fromId);
+      sender.sentRequests.push(toId);
+      await receiver.save();
+      await sender.save();
     }
-    if (users[d.id] || Object.values(users).some(u => u.phone === d.phone)) {
-      return cb({ ok: false, msg: "ইমেইল বা মোবাইল নম্বর দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে!" });
+    io.to(toId).emit('request_update');
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: 'রিকোয়েস্ট পাঠানো যায়নি' });
+  }
+});
+
+app.post('/api/friend-request/respond', async (req, res) => {
+  try {
+    const { userId, requesterId, action } = req.body;
+    const user = await User.findById(userId);
+    const requester = await User.findById(requesterId);
+
+    user.friendRequests = user.friendRequests.filter(id => id.toString() !== requesterId);
+    requester.sentRequests = requester.sentRequests.filter(id => id.toString() !== userId);
+
+    if (action === 'accept') {
+      if (!user.friends.includes(requesterId)) user.friends.push(requesterId);
+      if (!requester.friends.includes(userId)) requester.friends.push(userId);
     }
-    users[d.id] = { id: d.id, name: d.name, phone: d.phone, pass: d.pass, bio: "Hey there! I am using Live Chat HR.", dp: "" };
-    saveLocal();
-    io.emit("users updated");
-    cb({ ok: true, user: users[d.id] });
-  });
+    await user.save();
+    await requester.save();
 
-  socket.on("login", async (d, cb) => {
-    let u = useDb ? await UserModel.findOne({ $or: [{ id: d.loginId }, { phone: d.loginId }] }) : (users[d.loginId] || Object.values(users).find(x => x.phone === d.loginId));
-    if (!u || u.pass !== d.pass) return cb({ ok: false, msg: "ইমেইল/নম্বর বা পাসওয়ার্ড ভুল হয়েছে!" });
-    cb({ ok: true, user: u });
-  });
+    io.to(requesterId).emit('request_update');
+    io.to(userId).emit('request_update');
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: 'অ্যাকশন সফল হয়নি' });
+  }
+});
+app.post('/api/groups/create', async (req, res) => {
+  try {
+    const { name, adminId, memberIds } = req.body;
+    const allMembers = Array.from(new Set([adminId, ...memberIds]));
+    const group = await Group.create({ name, admin: adminId, members: allMembers });
+    allMembers.forEach(mId => io.to(mId.toString()).emit('request_update'));
+    res.json({ success: true, group });
+  } catch (err) {
+    res.status(500).json({ error: 'গ্রুপ তৈরি করা যায়নি' });
+  }
+});
 
-  socket.on("get users", async (cb) => {
-    const list = useDb ? await UserModel.find({}, "id name bio dp") : Object.values(users);
-    cb(list.map(u => ({ id: u.id, name: u.name, bio: u.bio, dp: u.dp || "" })));
-  });
+app.post('/api/upload', upload.single('file'), (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'ফাইল পাওয়া যায়নি' });
+  const fileUrl = `/uploads/${req.file.filename}`;
+  res.json({ success: true, url: fileUrl });
+});
 
-  socket.on("save profile", async (d, cb) => {
-    if (useDb) {
-      const update = { name: d.name, bio: d.bio };
-      if (d.dp !== undefined) update.dp = d.dp;
-      const u = await UserModel.findOneAndUpdate({ id: d.id }, update, { new: true });
-      io.emit("users updated");
-      return cb({ ok: true, user: u });
-    }
-    if (users[d.id]) {
-      users[d.id].name = d.name;
-      users[d.id].bio = d.bio;
-      if (d.dp !== undefined) users[d.id].dp = d.dp;
-      saveLocal();
-      io.emit("users updated");
-      cb({ ok: true, user: users[d.id] });
-    }
-  });
-
-  socket.on("get room history", async (room) => {
-    const roomMsgs = useDb ? await MsgModel.find({ room }) : history.filter(m => (m.room || "public") === room);
-    socket.emit("load history", roomMsgs);
-  });
-
-  socket.on("typing", ({ room, name }) => {
-    socket.broadcast.emit("user typing", { room, name });
-  });
-
-  socket.on("mark seen", async ({ room, viewerId }) => {
-    if (useDb) {
-      await MsgModel.updateMany({ room, userId: { $ne: viewerId }, seen: false }, { seen: true });
-      io.emit("messages seen", { room });
+app.get('/api/messages', async (req, res) => {
+  try {
+    const { userId, peerId, groupId } = req.query;
+    let query = {};
+    if (groupId && groupId !== 'null') {
+      query = { groupId };
     } else {
-      let changed = false;
-      history.forEach(m => { if ((m.room || "public") === room && m.userId !== viewerId && !m.seen) { m.seen = true; changed = true; } });
-      if (changed) { saveLocal(); io.emit("messages seen", { room }); }
+      query = {
+        groupId: null,
+        $or: [
+          { sender: userId, receiver: peerId },
+          { sender: peerId, receiver: userId }
+        ]
+      };
     }
-  });
+    const messages = await Message.find(query).populate('sender', 'name').sort({ createdAt: 1 });
+    res.json(messages);
+  } catch (err) {
+    res.status(500).json({ error: 'মেসেজ লোড হয়নি' });
+  }
+});
 
-  socket.on("react message", async ({ msgId, reaction, room }) => {
-    if (useDb) await MsgModel.updateOne({ msgId }, { reaction });
-    else { const m = history.find(x => x.msgId === msgId); if (m) { m.reaction = reaction; saveLocal(); } }
-    io.emit("message reacted", { msgId, reaction, room });
-  });
+app.post('/api/messages/delete', async (req, res) => {
+  try {
+    const { messageId, userId } = req.body;
+    const msg = await Message.findById(messageId);
+    if (!msg) return res.status(404).json({ error: 'মেসেজ পাওয়া যায়নি' });
+    if (msg.sender.toString() !== userId) return res.status(403).json({ error: 'অনুমতি নেই' });
 
-  socket.on("delete message", async ({ msgId, room }) => {
-    if (useDb) await MsgModel.deleteOne({ msgId });
-    else { history = history.filter(x => x.msgId !== msgId); saveLocal(); }
-    io.emit("message deleted", { msgId, room });
-  });
+    if (msg.mediaUrl) {
+      const filePath = path.join(__dirname, 'public', msg.mediaUrl);
+      if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+    }
 
-  socket.on("chat message", async (data) => {
-    data.msgId = Date.now().toString() + Math.random().toString(36).substr(2, 4);
-    data.room = data.room || "public";
-    data.seen = false;
-    data.reaction = "";
-    if (useDb) {
-      const u = await UserModel.findOne({ id: data.userId });
-      if (u && u.dp) data.dp = u.dp;
-      await MsgModel.create(data);
+    msg.isDeleted = true;
+    msg.text = 'এই মেসেজটি ডিলিট করা হয়েছে';
+    msg.mediaUrl = '';
+    msg.mediaType = 'none';
+    await msg.save();
+
+    if (msg.groupId) {
+      io.to(msg.groupId.toString()).emit('message_deleted', { messageId });
     } else {
-      if (users[data.userId] && users[data.userId].dp) data.dp = users[data.userId].dp;
-      history.push(data);
-      if (history.length > 500) history.shift();
-      saveLocal();
+      io.to(msg.receiver.toString()).emit('message_deleted', { messageId });
+      io.to(msg.sender.toString()).emit('message_deleted', { messageId });
     }
-    io.emit("chat message", data);
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: 'ডিলিট করা যায়নি' });
+  }
+});
+
+app.post('/api/admin/login', (req, res) => {
+  const { username, password } = req.body;
+  if (username === ADMIN_USER && password === ADMIN_PASS) {
+    res.json({ success: true, token: "HR_SUPER_ADMIN_TOKEN_2026" });
+  } else {
+    res.status(401).json({ error: 'ভুল অ্যাডমিন আইডি বা পাসওয়ার্ড!' });
+  }
+});
+
+app.get('/api/admin/dashboard', async (req, res) => {
+  try {
+    const users = await User.find().sort({ createdAt: -1 });
+    const totalMessages = await Message.countDocuments();
+    const totalGroups = await Group.countDocuments();
+    res.json({
+      users,
+      stats: {
+        totalUsers: users.length,
+        onlineUsers: onlineUsers.size,
+        totalMessages,
+        totalGroups
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'ড্যাশবোর্ড লোড হয়নি' });
+  }
+});
+
+app.put('/api/admin/user/:id', async (req, res) => {
+  try {
+    const { name, phone, password } = req.body;
+    const updatedUser = await User.findByIdAndUpdate(
+      req.params.id,
+      { name, phone, password },
+      { new: true }
+    );
+    res.json({ success: true, user: updatedUser });
+  } catch (err) {
+    res.status(500).json({ error: 'আপডেট ব্যর্থ হয়েছে' });
+  }
+});
+
+app.delete('/api/admin/user/:id', async (req, res) => {
+  try {
+    const uid = req.params.id;
+    await User.findByIdAndDelete(uid);
+    await User.updateMany({}, { $pull: { friends: uid, friendRequests: uid, sentRequests: uid } });
+    await Message.deleteMany({ $or: [{ sender: uid }, { receiver: uid }] });
+    io.to(uid).emit('force_logout');
+    res.json({ success: true });
+  } catch (err) {
+    res.status(500).json({ error: 'অ্যাকাউন্ট ডিলিট করা যায়নি' });
+  }
+});
+
+const onlineUsers = new Map();
+
+io.on('connection', (socket) => {
+  socket.on('join', (userId) => {
+    socket.join(userId);
+    onlineUsers.set(userId, socket.id);
+    io.emit('online_users', Array.from(onlineUsers.keys()));
+  });
+
+  socket.on('join_group', (groupId) => {
+    socket.join(groupId);
+  });
+
+  socket.on('send_message', async (data) => {
+    try {
+      const { sender, receiver, groupId, text, mediaUrl, mediaType } = data;
+      const newMsg = await Message.create({
+        sender,
+        receiver: groupId ? null : receiver,
+        groupId: groupId || null,
+        text: text || '',
+        mediaUrl: mediaUrl || '',
+        mediaType: mediaType || 'none'
+      });
+      const populatedMsg = await Message.findById(newMsg._id).populate('sender', 'name');
+
+      if (groupId) {
+        io.to(groupId).emit('receive_message', populatedMsg);
+      } else {
+        io.to(receiver).emit('receive_message', populatedMsg);
+        io.to(sender).emit('receive_message', populatedMsg);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  });
+
+  socket.on('typing', ({ senderId, senderName, receiverId, groupId, isTyping }) => {
+    if (groupId) {
+      socket.to(groupId).emit('user_typing', { senderId, senderName, groupId, isTyping });
+    } else {
+      io.to(receiverId).emit('user_typing', { senderId, senderName, isTyping });
+    }
+  });
+
+  socket.on('react_message', async ({ messageId, userId, emoji }) => {
+    try {
+      const msg = await Message.findById(messageId);
+      if (!msg) return;
+      msg.reactions = msg.reactions.filter(r => r.userId !== userId);
+      msg.reactions.push({ userId, emoji });
+      await msg.save();
+
+      if (msg.groupId) {
+        io.to(msg.groupId.toString()).emit('message_reacted', { messageId, reactions: msg.reactions });
+      } else {
+        io.to(msg.receiver.toString()).emit('message_reacted', { messageId, reactions: msg.reactions });
+        io.to(msg.sender.toString()).emit('message_reacted', { messageId, reactions: msg.reactions });
+      }
+    } catch (err) {}
+  });
+
+  socket.on('call_user', ({ userToCall, signalData, from, name, callType }) => {
+    io.to(userToCall).emit('incoming_call', { signal: signalData, from, name, callType });
+  });
+
+  socket.on('answer_call', ({ to, signal }) => {
+    io.to(to).emit('call_accepted', signal);
+  });
+
+  socket.on('ice_candidate', ({ to, candidate }) => {
+    io.to(to).emit('ice_candidate', candidate);
+  });
+
+  socket.on('end_call', ({ to }) => {
+    io.to(to).emit('call_ended');
+  });
+
+  socket.on('disconnect', () => {
+    for (let [uid, sid] of onlineUsers.entries()) {
+      if (sid === socket.id) {
+        onlineUsers.delete(uid);
+        break;
+      }
+    }
+    io.emit('online_users', Array.from(onlineUsers.keys()));
   });
 });
 
-const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log("Server running on port " + PORT));
+app.get('/admin', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+});
+
+const PORT = process.env.PORT || 10000;
+server.listen(PORT, () => console.log(`Server running on port ${PORT}`));

@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Chat HR - Ultra Admin Control</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background: #0f172a; color: #f8fafc; min-height: 100vh; }
+    #login-screen { display: flex; justify-content: center; align-items: center; height: 100vh; padding: 20px; }
+    .login-card { background: #1e293b; padding: 35px; border-radius: 16px; width: 100%; max-width: 400px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); border: 1px solid #334155; }
+    .login-card h2 { text-align: center; color: #38bdf8; margin-bottom: 8px; }
+    .login-card p { text-align: center; color: #94a3b8; font-size: 14px; margin-bottom: 24px; }
+    .input-group { margin-bottom: 16px; }
+    .input-group label { display: block; font-size: 13px; margin-bottom: 6px; color: #cbd5e1; }
+    .input-group input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; font-size: 15px; outline: none; }
+    .input-group input:focus { border-color: #38bdf8; }
+    .btn { width: 100%; padding: 12px; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; }
+    .btn-primary { background: #0284c7; color: #fff; }
+    .btn-primary:hover { background: #0369a1; }
+    #dashboard-screen { display: none; padding: 20px; max-width: 1200px; margin: 0 auto; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; background: #1e293b; padding: 16px 24px; border-radius: 12px; margin-bottom: 24px; border: 1px solid #334155; }
+    .topbar h1 { font-size: 20px; color: #38bdf8; }
+    .btn-logout { background: #ef4444; color: white; padding: 8px 16px; border-radius: 8px; border: none; cursor: pointer; font-weight: bold; }
+    .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .stat-card { background: #1e293b; padding: 20px; border-radius: 12px; border: 1px solid #334155; }
+    .stat-card h3 { font-size: 14px; color: #94a3b8; margin-bottom: 8px; }
+    .stat-card .num { font-size: 28px; font-weight: bold; color: #38bdf8; }
+    .stat-card.online .num { color: #22c55e; }
+    .controls { display: flex; gap: 12px; margin-bottom: 16px; flex-wrap: wrap; }
+    .search-box { flex: 1; min-width: 250px; padding: 12px 16px; border-radius: 10px; border: 1px solid #475569; background: #1e293b; color: #fff; font-size: 15px; outline: none; }
+    .btn-refresh { background: #10b981; color: #fff; padding: 12px 20px; border-radius: 10px; border: none; cursor: pointer; font-weight: bold; }
+    .table-container { background: #1e293b; border-radius: 12px; overflow-x: auto; border: 1px solid #334155; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    th, td { padding: 14px 16px; border-bottom: 1px solid #334155; font-size: 14px; }
+    th { background: #0f172a; color: #94a3b8; font-weight: 600; }
+    tr:hover { background: #263348; }
+    .pass-badge { background: #334155; padding: 4px 8px; border-radius: 6px; font-family: monospace; color: #fbbf24; }
+    .action-btns { display: flex; gap: 8px; }
+    .btn-edit { background: #3b82f6; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+    .btn-del { background: #ef4444; color: #fff; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.75); justify-content: center; align-items: center; padding: 20px; z-index: 1000; }
+    .modal-content { background: #1e293b; padding: 25px; border-radius: 14px; width: 100%; max-width: 420px; border: 1px solid #475569; }
+    .modal-content h3 { margin-bottom: 16px; color: #38bdf8; }
+    .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+    .btn-cancel { background: #64748b; color: #fff; }
+  </style>
+</head>
+<body>
+  <div id="login-screen">
+    <div class="login-card">
+      <h2>Live Chat HR</h2>
+      <p>Ultra Admin Control Panel</p>
+      <div class="input-group">
+        <label>অ্যাডমিন ইউজারনেম</label>
+        <input type="text" id="admin-user" placeholder="admin">
+      </div>
+      <div class="input-group">
+        <label>অ্যাডমিন পাসওয়ার্ড</label>
+        <input type="password" id="admin-pass" placeholder="••••••••">
+      </div>
+      <button class="btn btn-primary" onclick="adminLogin()">লগইন করুন</button>
+    </div>
+  </div>
+  <div id="dashboard-screen">
+    <div class="topbar">
+      <h1>🛡️ Live Chat HR - Admin Control</h1>
+      <button class="btn-logout" onclick="logoutAdmin()">লগআউট</button>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card"><h3>মোট ইউজার</h3><div class="num" id="stat-users">0</div></div>
+      <div class="stat-card online"><h3>এখন অনলাইনে</h3><div class="num" id="stat-online">0</div></div>
+      <div class="stat-card"><h3>মোট মেসেজ</h3><div class="num" id="stat-msgs">0</div></div>
+      <div class="stat-card"><h3>মোট গ্রুপ</h3><div class="num" id="stat-groups">0</div></div>
+    </div>
+    <div class="controls">
+      <input type="text" id="search-input" class="search-box" placeholder="নাম বা মোবাইল নাম্বার দিয়ে ইউজার খুঁজুন..." onkeyup="filterUsers()">
+      <button class="btn-refresh" onclick="loadDashboard()">🔄 রিফ্রেশ ডাটা</button>
+    </div>
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr><th>নাম</th><th>মোবাইল নাম্বার</th><th>পাসওয়ার্ড</th><th>বন্ধু সংখ্যা</th><th>কন্ট্রোল অ্যাকশন</th></tr>
+        </thead>
+        <tbody id="users-table-body"></tbody>
+      </table>
+    </div>
+  </div>
+  <div id="edit-modal" class="modal">
+    <div class="modal-content">
+      <h3>✏️ ইউজার তথ্য পরিবর্তন করুন</h3>
+      <input type="hidden" id="edit-id">
+      <div class="input-group"><label>ইউজারের নাম</label><input type="text" id="edit-name"></div>
+      <div class="input-group"><label>মোবাইল নাম্বার</label><input type="text" id="edit-phone"></div>
+      <div class="input-group"><label>নতুন পাসওয়ার্ড</label><input type="text" id="edit-pass"></div>
+      <div class="modal-actions">
+        <button class="btn btn-cancel" onclick="closeModal()">বাতিল</button>
+        <button class="btn btn-primary" onclick="saveUserChanges()">সেভ করুন</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    let allUsers = [];
+    if (localStorage.getItem('hr_admin_token')) showDashboard();
+    async function adminLogin() {
+      const username = document.getElementById('admin-user').value.trim();
+      const password = document.getElementById('admin-pass').value.trim();
+      const res = await fetch('/api/admin/login', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (data.success) { localStorage.setItem('hr_admin_token', data.token); showDashboard(); }
+      else alert(data.error);
+    }
+    function logoutAdmin() { localStorage.removeItem('hr_admin_token'); location.reload(); }
+    function showDashboard() {
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('dashboard-screen').style.display = 'block';
+      loadDashboard();
+    }
+    async function loadDashboard() {
+      const res = await fetch('/api/admin/dashboard');
+      const data = await res.json();
+      allUsers = data.users;
+      document.getElementById('stat-users').innerText = data.stats.totalUsers;
+      document.getElementById('stat-online').innerText = data.stats.onlineUsers;
+      document.getElementById('stat-msgs').innerText = data.stats.totalMessages;
+      document.getElementById('stat-groups').innerText = data.stats.totalGroups;
+      renderTable(allUsers);
+    }
+    function renderTable(users) {
+      const tbody = document.getElementById('users-table-body');
+      tbody.innerHTML = '';
+      users.forEach(u => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${u.name}</strong></td>
+          <td>${u.phone}</td>
+          <td><span class="pass-badge">${u.password}</span></td>
+          <td>${u.friends ? u.friends.length : 0} জন</td>
+          <td>
+            <div class="action-btns">
+              <button class="btn-edit" onclick="openEditModal('${u._id}', '${u.name}', '${u.phone}', '${u.password}')">এডিট</button>
+              <button class="btn-del" onclick="deleteUser('${u._id}', '${u.name}')">ডিলিট</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+    function filterUsers() {
+      const q = document.getElementById('search-input').value.toLowerCase();
+      renderTable(allUsers.filter(u => u.name.toLowerCase().includes(q) || u.phone.includes(q)));
+    }
+    function openEditModal(id, name, phone, pass) {
+      document.getElementById('edit-id').value = id;
+      document.getElementById('edit-name').value = name;
+      document.getElementById('edit-phone').value = phone;
+      document.getElementById('edit-pass').value = pass;
+      document.getElementById('edit-modal').style.display = 'flex';
+    }
+    function closeModal() { document.getElementById('edit-modal').style.display = 'none'; }
+    async function saveUserChanges() {
+      const id = document.getElementById('edit-id').value;
+      const name = document.getElementById('edit-name').value.trim();
+      const phone = document.getElementById('edit-phone').value.trim();
+      const password = document.getElementById('edit-pass').value.trim();
+      const res = await fetch(`/api/admin/user/${id}`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, phone, password })
+      });
+
+cat << 'EOF' >> public/admin.html
+      const data = await res.json();
+      if (data.success) { alert('ইউজারের তথ্য সফলভাবে আপডেট হয়েছে!'); closeModal(); loadDashboard(); }
+      else alert(data.error);
+    }
+    async function deleteUser(id, name) {
+      if (!confirm(`আপনি কি নিশ্চিত যে "${name}"-এর অ্যাকাউন্ট এবং সব মেসেজ চিরতরে ডিলিট করতে চান?`)) return;
+      const res = await fetch(`/api/admin/user/${id}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (data.success) { alert('অ্যাকাউন্ট ডিলিট করা হয়েছে!'); loadDashboard(); }
+      else alert(data.error);
+    }
+  </script>
+</body>
+</html>

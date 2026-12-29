@@ -1,17 +1,17 @@
 {
-  "name": "chat-app",
-  "version": "1.0.0",
-  "description": "",
+  "name": "live-chat-hr",
+  "version": "2.0.0",
+  "description": "Live Chat HR - Full Messenger & Admin Suite",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node index.js"
   },
-  "keywords": [],
-  "type": "commonjs",
   "dependencies": {
-    "express": "^5.3.0",
-    "mongoose": "^9.13.7",
-    "nodemailer": "^11.4.1",
-    "socket.io": "^4.8.4"
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.19.2",
+    "mongoose": "^8.4.0",
+    "multer": "^1.4.5-lts.1",
+    "socket.io": "^4.7.5"
   }
 }

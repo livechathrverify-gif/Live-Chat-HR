@@ -1,25 +1,108 @@
-const express = require('express'), http = require('http'), fs = require('fs'), nodemailer = require('nodemailer');
-const { Server } = require('socket.io');
-const app = express(), server = http.createServer(app), io = new Server(server, { maxHttpBufferSize: 1e7 });
+const express = require("express");
+const http = require("http");
+const { Server } = require("socket.io");
+const fs = require("fs");
+const nodemailer = require("nodemailer");
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server);
+
 app.use(express.urlencoded({ extended: true }));
-const mail = nodemailer.createTransport({ service: 'gmail', auth: { user: 'hridoy83300@gmail.com', pass: 'cfhkkpbbjcmqmrza' } });
-let history = fs.existsSync('messages.json') ? JSON.parse(fs.readFileSync('messages.json')) : [];
-let users = fs.existsSync('users.json') ? JSON.parse(fs.readFileSync('users.json')) : {}, otps = {};
-app.get('/', (req, res) => res.sendFile(__dirname + '/index.html'));
-app.get('/users', (req, res) => {
-  let cards = Object.entries(users).map(([id, u]) => `<div class="c" onclick="openM('${id}','${u.name}','${u.pass}')"><div class="av">${u.name[0].toUpperCase()}</div><div><b>${u.name}</b><br><small>${id}</small></div><span>›</span></div>`).join('');
-  res.send(`<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font-family:sans-serif;margin:0;background:#f0f2f5;padding:15px}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px}.c{background:#fff;padding:14px;border-radius:12px;margin-bottom:10px;display:flex;align-items:center;gap:12px;box-shadow:0 2px 5px rgba(0,0,0,0.06);cursor:pointer}.av{width:42px;height:42px;border-radius:50%;background:#075e54;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:18px}.c span{margin-left:auto;font-size:22px;color:#888}#bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);align-items:center;justify-content:center;padding:20px}#box{background:#fff;width:100%;max-width:340px;border-radius:16px;padding:20px}input{width:100%;padding:10px;margin:8px 0 14px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box}.btn{width:100%;padding:11px;border:none;border-radius:8px;font-weight:bold;font-size:15px;margin-bottom:8px}</style></head><body><div class="top"><h3 style="margin:0;color:#075e54">Users (${Object.keys(users).length})</h3><a href="/clear" style="background:#dc3545;color:#fff;padding:7px 12px;border-radius:8px;text-decoration:none;font-size:13px">Clear Chat</a></div>${cards || '<p>No users</p>'}<div id="bg" onclick="if(event.target==this)this.style.display='none'"><div id="box"><h3 id="mn" style="margin:0 0 4px;color:#075e54"></h3><p id="mi" style="margin:0 0 15px;color:#666;font-size:13px"></p><form action="/reset" method="POST"><input type="hidden" name="id" id="fid"><input name="pass" id="fp"><button class="btn" style="background:#128c7e;color:#fff">Update Password</button></form><a id="fdel" href="#" style="display:block;text-align:center;background:#fee2e2;color:#dc2626;padding:10px;border-radius:8px;text-decoration:none;font-weight:bold;font-size:14px">Delete Account</a></div></div><script>function openM(id,n,p){document.getElementById('mn').innerText=n;document.getElementById('mi').innerText=id;document.getElementById('fid').value=id;document.getElementById('fp').value=p;document.getElementById('fdel').href='/del?id='+encodeURIComponent(id);document.getElementById('bg').style.display='flex'}</script></body></html>`);
+app.use(express.json());
+
+const mail = nodemailer.createTransport({
+  service: "gmail",
+  auth: {
+    user: "hridoy83300@gmail.com",
+    pass: "cfhkkpbbjcmqmrza"
+  }
 });
-app.post('/reset', (req, res) => { if(users[req.body.id]){ users[req.body.id].pass = req.body.pass; fs.writeFileSync('users.json', JSON.stringify(users)); } res.redirect('/users'); });
-app.get('/del', (req, res) => { delete users[req.query.id]; fs.writeFileSync('users.json', JSON.stringify(users)); res.redirect('/users'); });
-app.get('/clear', (req, res) => { history = []; fs.writeFileSync('messages.json', '[]'); res.redirect('/users'); });
-io.on('connection', (socket) => {
-  socket.on('send otp', (d, cb) => { if (users[d.id]) return cb({ ok: false, msg: 'Account exists!' }); const code = Math.floor(100000 + Math.random() * 900000).toString(); otps[d.id] = code; mail.sendMail({ to: d.id, subject: 'Live Chat HR - OTP', text: 'Your OTP: ' + code }, err => cb(err ? { ok: false, msg: 'Invalid Email!' } : { ok: true })); });
-  socket.on('verify signup', (d, cb) => { if (otps[d.id] !== d.otp) return cb({ ok: false, msg: 'Wrong OTP!' }); delete otps[d.id]; users[d.id] = { name: d.name, pass: d.pass, bio: 'Hey there! I am using Live Chat HR.', dp: '', cover: '' }; fs.writeFileSync('users.json', JSON.stringify(users)); cb({ ok: true, user: { id: d.id, ...users[d.id] } }); });
-  socket.on('login', (d, cb) => { const u = users[d.id]; if (!u || u.pass !== d.pass) return cb({ ok: false, msg: 'Wrong info!' }); cb({ ok: true, user: { id: d.id, ...u } }); });
-  socket.on('get profile', (id, cb) => { if(users[id]) cb({ id, ...users[id] }); });
-  socket.on('save profile', (d, cb) => { if(users[d.id]){ Object.assign(users[d.id], { name: d.name, bio: d.bio, dp: d.dp, cover: d.cover }); fs.writeFileSync('users.json', JSON.stringify(users)); cb({ ok: true, user: { id: d.id, ...users[d.id] } }); } });
-  socket.on('get history', () => socket.emit('load history', history));
-  socket.on('chat message', (data) => { history.push(data); fs.writeFileSync('messages.json', JSON.stringify(history)); io.emit('chat message', data); });
+
+let history = fs.existsSync("messages.json") ? JSON.parse(fs.readFileSync("messages.json")) : [];
+let users = fs.existsSync("users.json") ? JSON.parse(fs.readFileSync("users.json")) : {};
+let otps = {};
+
+app.get("/", (req, res) => res.sendFile(__dirname + "/index.html"));
+
+app.get("/users", (req, res) => {
+  let cards = Object.entries(users).map(([id, u]) => `
+    <div style="border:1px solid #ccc;padding:10px;margin:10px;border-radius:8px;font-family:sans-serif;">
+      <b>Name:</b> ${u.name} <br>
+      <b>Email/ID:</b> ${id} <br>
+      <b>Bio:</b> ${u.bio || "N/A"} <br>
+      <a href="/del?id=${encodeURIComponent(id)}" style="color:red;">Delete User</a>
+    </div>
+  `).join("");
+  res.send(`<html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><h2>All Users (${Object.keys(users).length})</h2><a href="/clear" style="background:red;color:white;padding:5px 10px;text-decoration:none;border-radius:4px;">Clear All Chat</a><hr>${cards}</body></html>`);
 });
-server.listen(3000, () => console.log('Server running on http://localhost:3
+
+app.get("/del", (req, res) => {
+  delete users[req.query.id];
+  fs.writeFileSync("users.json", JSON.stringify(users, null, 2));
+  res.redirect("/users");
+});
+
+app.get("/clear", (req, res) => {
+  history = [];
+  fs.writeFileSync("messages.json", JSON.stringify(history));
+  res.redirect("/users");
+});
+
+io.on("connection", (socket) => {
+  socket.on("send otp", (id, cb) => {
+    if (users[id]) return cb({ ok: false, msg: "Account already exists!" });
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    otps[id] = code;
+    mail.sendMail({
+      from: "Live Chat HR",
+      to: id,
+      subject: "Your Verification OTP",
+      text: `Your OTP code is: ${code}`
+    }, (err) => {
+      if (err) return cb({ ok: false, msg: "Failed to send OTP. Check email!" });
+      cb({ ok: true });
+    });
+  });
+
+  socket.on("verify signup", (d, cb) => {
+    if (otps[d.id] !== d.otp) return cb({ ok: false, msg: "Invalid OTP!" });
+    delete otps[d.id];
+    users[d.id] = { id: d.id, name: d.name, pass: d.pass, bio: "Hey there! I am using Live Chat HR." };
+    fs.writeFileSync("users.json", JSON.stringify(users, null, 2));
+    cb({ ok: true, user: users[d.id] });
+  });
+
+  socket.on("login", (d, cb) => {
+    const u = users[d.id];
+    if (!u || u.pass !== d.pass) return cb({ ok: false, msg: "Wrong Email or Password!" });
+    cb({ ok: true, user: u });
+  });
+
+  socket.on("get profile", (id, cb) => {
+    if (users[id]) cb({ ok: true, user: users[id] });
+  });
+
+  socket.on("save profile", (d, cb) => {
+    if (users[d.id]) {
+      users[d.id].name = d.name;
+      users[d.id].bio = d.bio;
+      fs.writeFileSync("users.json", JSON.stringify(users, null, 2));
+      cb({ ok: true, user: users[d.id] });
+    }
+  });
+
+  socket.on("get history", () => {
+    socket.emit("load history", history);
+  });
+
+  socket.on("chat message", (data) => {
+    history.push(data);
+    if (history.length > 200) history.shift();
+    fs.writeFileSync("messages.json", JSON.stringify(history));
+    io.emit("chat message", data);
+  });
+});
+
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => console.log("Server running on port " + PORT));

@@ -227,7 +227,7 @@
       </div>
     `;
     allUsers.forEach(u => {
-      if (u.id === cur.id) return;
+      if (!q && u.id === cur.id) return;
       const roomId = [cur.id, u.id].sort().join("_");
       const av = u.dp ? `<img src="${u.dp}">` : u.name.charAt(0).toUpperCase();
       html += `
@@ -266,7 +266,7 @@
 
     if (activeTab === "all") {
       allUsers.forEach(u => {
-        if (u.id === cur.id) return;
+        if (!q && u.id === cur.id) return;
         if (q && !u.name.toLowerCase().includes(q) && !u.id.toLowerCase().includes(q)) return;
         const roomId = [cur.id, u.id].sort().join("_");
         const avHtml = u.dp ? `<img src="${u.dp}">` : u.name.charAt(0).toUpperCase();

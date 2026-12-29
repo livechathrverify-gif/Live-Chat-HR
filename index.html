@@ -9,7 +9,7 @@
   html, body { background: #f0f2f5; height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
   .card { background: #fff; max-width: 400px; width: 92%; margin: auto; padding: 22px; border-radius: 14px; box-shadow: 0 4px 15px rgba(0,0,0,0.08); text-align: center; overflow-y: auto; max-height: 95dvh; }
   .card h2 { color: #0084ff; margin-bottom: 15px; }
-  .card input[type="text"], .card input[type="email"], .card input[type="password"], .card textarea { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; }
+  .card input[type="text"], .card input[type="email"], .card input[type="tel"], .card input[type="password"], .card textarea { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; }
   .btn { width: 100%; padding: 12px; background: #0084ff; color: #fff; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 8px; }
   .btn-sec { background: #e4e6eb; color: #050505; }
   .link { color: #0084ff; cursor: pointer; display: inline-block; margin-top: 12px; font-size: 14px; }
@@ -25,7 +25,6 @@
   .nav-btns button { background: #f0f2f5; border: none; padding: 7px 12px; border-radius: 18px; font-weight: 600; font-size: 13px; cursor: pointer; margin-left: 5px; }
   .back-btn { background: none; border: none; font-size: 22px; color: #0084ff; font-weight: bold; cursor: pointer; padding-right: 6px; }
 
-  /* Inbox User List */
   #user-list { flex: 1; overflow-y: auto; padding: 10px; list-style: none; }
   .chat-item { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; cursor: pointer; transition: background 0.15s; }
   .chat-item:hover, .chat-item:active { background: #f0f2f5; }
@@ -33,7 +32,6 @@
   .chat-item-name { font-weight: bold; font-size: 16px; color: #050505; }
   .chat-item-bio { font-size: 13px; color: #65676b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
 
-  /* Messages Area */
   #m { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 12px; background: #fff; list-style: none; }
   .msg-row { display: flex; align-items: flex-end; gap: 8px; max-width: 82%; }
   .msg-row.me { align-self: flex-end; flex-direction: row-reverse; }
@@ -54,15 +52,15 @@
 </style>
 </head>
 <body>
-  <!-- Auth Screen -->
+  <!-- Auth Screen (No OTP) -->
   <div id="auth-screen" class="card">
     <h2 id="auth-title">Live Chat HR</h2>
-    <input id="name" type="text" placeholder="Full Name" style="display:none;">
-    <input id="id" type="email" placeholder="Email Address">
-    <input id="pass" type="password" placeholder="Password">
-    <input id="otp" type="text" placeholder="Enter 6-digit OTP" style="display:none;">
+    <input id="name" type="text" placeholder="আপনার পুরো নাম (Full Name)" style="display:none;">
+    <input id="phone" type="tel" placeholder="মোবাইল নম্বর (যেমন: 017XXXXXXXX)" style="display:none;">
+    <input id="id" type="text" placeholder="ইমেইল বা মোবাইল নম্বর দিন">
+    <input id="pass" type="password" placeholder="পাসওয়ার্ড (Password)">
     <button id="btn" class="btn" onclick="handleAuth()">Login</button>
-    <span id="toggle-auth" class="link" onclick="toggleMode()">Create New Account</span>
+    <span id="toggle-auth" class="link" onclick="toggleMode()">নতুন অ্যাকাউন্ট খুলুন (Create Account)</span>
   </div>
 
   <!-- Profile Screen -->
@@ -70,7 +68,8 @@
     <div id="prof-avatar" class="avatar" style="width:85px;height:85px;font-size:32px;margin:0 auto 10px;">U</div>
     <label for="dp-input" class="dp-upload-label">📷 Change Profile Photo</label>
     <input id="dp-input" type="file" accept="image/*" style="display:none;" onchange="handlePhoto(this)">
-    <h3 id="prof-email" style="color:#65676b;font-size:13px;margin-bottom:10px;"></h3>
+    <h3 id="prof-email" style="color:#65676b;font-size:13px;margin-bottom:4px;"></h3>
+    <p id="prof-phone" style="color:#65676b;font-size:13px;margin-bottom:10px;"></p>
     <input id="prof-name" type="text" placeholder="Your Name">
     <textarea id="prof-bio" rows="2" placeholder="Write a short bio..."></textarea>
     <button class="btn" onclick="saveProfile()">Save Profile</button>
@@ -118,7 +117,6 @@
   const s = io();
   let cur = JSON.parse(localStorage.getItem("hr_u"));
   let isSignup = false;
-  let otpSent = false;
   let tempDp = undefined;
   let currentRoom = "public";
 
@@ -126,42 +124,36 @@
 
   function toggleMode() {
     isSignup = !isSignup;
-    otpSent = false;
     document.getElementById("auth-title").innerText = isSignup ? "Create Account" : "Live Chat HR";
     document.getElementById("name").style.display = isSignup ? "block" : "none";
-    document.getElementById("otp").style.display = "none";
-    document.getElementById("btn").innerText = isSignup ? "Send OTP" : "Login";
-    document.getElementById("toggle-auth").innerText = isSignup ? "Already have an account? Login" : "Create New Account";
+    document.getElementById("phone").style.display = isSignup ? "block" : "none";
+    document.getElementById("id").placeholder = isSignup ? "ইমেইল অ্যাড্রেস (Email Address)" : "ইমেইল বা মোবাইল নম্বর দিন";
+    document.getElementById("btn").innerText = isSignup ? "Create Account" : "Login";
+    document.getElementById("toggle-auth").innerText = isSignup ? "আগের অ্যাকাউন্ট আছে? Login করুন" : "নতুন অ্যাকাউন্ট খুলুন (Create Account)";
   }
 
   function handleAuth() {
     const id = document.getElementById("id").value.trim();
     const pass = document.getElementById("pass").value.trim();
     const name = document.getElementById("name").value.trim();
-    const otp = document.getElementById("otp").value.trim();
+    const phone = document.getElementById("phone").value.trim();
 
     if (!isSignup) {
-      if (!id || !pass) return alert("Fill all fields");
-      s.emit("login", { id, pass }, (r) => {
+      if (!id || !pass) return alert("ইমেইল/নম্বর ও পাসওয়ার্ড দিন");
+      s.emit("login", { loginId: id, pass }, (r) => {
         if (!r.ok) return alert(r.msg);
         cur = r.user;
         localStorage.setItem("hr_u", JSON.stringify(cur));
         showInbox();
       });
-    } else if (!otpSent) {
-      if (!id || !pass || !name) return alert("Fill all fields");
-      document.getElementById("btn").innerText = "Sending...";
-      s.emit("send otp", id, (r) => {
-        document.getElementById("btn").innerText = "Send OTP";
-        if (!r.ok) return alert(r.msg);
-        otpSent = true;
-        document.getElementById("otp").style.display = "block";
-        document.getElementById("btn").innerText = "Verify & Create";
-        alert("OTP sent to your email!");
-      });
     } else {
-      if (!otp) return alert("Enter OTP");
-      s.emit("verify signup", { id, pass, name, otp }, (r) => {
+      if (!id || !pass || !name || !phone) return alert("নাম, মোবাইল নম্বর, ইমেইল ও পাসওয়ার্ড—সবগুলো পূরণ করুন");
+      if (phone.length < 11) return alert("সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন");
+      if (!id.includes("@")) return alert("সঠিক ইমেইল ঠিকানা দিন");
+      
+      document.getElementById("btn").innerText = "Creating...";
+      s.emit("signup", { id, phone, pass, name }, (r) => {
+        document.getElementById("btn").innerText = "Create Account";
         if (!r.ok) return alert(r.msg);
         cur = r.user;
         localStorage.setItem("hr_u", JSON.stringify(cur));
@@ -236,7 +228,8 @@
     document.getElementById("profile-screen").style.display = "block";
     const pav = document.getElementById("prof-avatar");
     pav.innerHTML = cur.dp ? `<img src="${cur.dp}">` : cur.name.charAt(0).toUpperCase();
-    document.getElementById("prof-email").innerText = cur.id;
+    document.getElementById("prof-email").innerText = "Email: " + cur.id;
+    document.getElementById("prof-phone").innerText = cur.phone ? "Mobile: " + cur.phone : "";
     document.getElementById("prof-name").value = cur.name;
     document.getElementById("prof-bio").value = cur.bio || "";
   }

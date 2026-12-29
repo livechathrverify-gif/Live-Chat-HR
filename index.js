@@ -2,7 +2,6 @@ const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
 const fs = require("fs");
-const nodemailer = require("nodemailer");
 
 const app = express();
 const server = http.createServer(app);
@@ -11,17 +10,8 @@ const io = new Server(server, { maxHttpBufferSize: 5e6 });
 app.use(express.urlencoded({ extended: true, limit: "5mb" }));
 app.use(express.json({ limit: "5mb" }));
 
-const mail = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    user: "hridoy83300@gmail.com",
-    pass: "reaxzuzyvbkogixe"
-  }
-});
-
 let history = fs.existsSync("messages.json") ? JSON.parse(fs.readFileSync("messages.json")) : [];
 let users = fs.existsSync("users.json") ? JSON.parse(fs.readFileSync("users.json")) : {};
-let otps = {};
 
 app.get("/", (req, res) => res.sendFile(__dirname + "/index.html"));
 
@@ -31,7 +21,8 @@ app.get("/users", (req, res) => {
       ${u.dp ? `<img src="${u.dp}" style="width:50px;height:50px;border-radius:50%;object-fit:cover;">` : `<div style="width:50px;height:50px;border-radius:50%;background:#0084ff;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;">${u.name.charAt(0)}</div>`}
       <div>
         <b>Name:</b> ${u.name} <br>
-        <b>Email/ID:</b> ${id} <br>
+        <b>Email:</b> ${id} <br>
+        <b>Mobile:</b> ${u.phone || "N/A"} <br>
         <b>Bio:</b> ${u.bio || "N/A"} <br>
         <a href="/del?id=${encodeURIComponent(id)}" style="color:red;">Delete User</a>
       </div>
@@ -53,33 +44,23 @@ app.get("/clear", (req, res) => {
 });
 
 io.on("connection", (socket) => {
-  socket.on("send otp", (id, cb) => {
-    if (users[id]) return cb({ ok: false, msg: "Account already exists!" });
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
-    otps[id] = code;
-    mail.sendMail({
-      from: "Live Chat HR",
-      to: id,
-      subject: "Your Verification OTP",
-      text: `Your OTP code is: ${code}`
-    }, (err) => {
-      if (err) return cb({ ok: false, msg: "Failed to send OTP. Check email!" });
-      cb({ ok: true });
-    });
-  });
+  socket.on("signup", (d, cb) => {
+    if (users[d.id]) return cb({ ok: false, msg: "এই ইমেইল দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে!" });
+    const phoneExists = Object.values(users).some(u => u.phone === d.phone);
+    if (phoneExists) return cb({ ok: false, msg: "এই মোবাইল নম্বর দিয়ে আগেই অ্যাকাউন্ট খোলা হয়েছে!" });
 
-  socket.on("verify signup", (d, cb) => {
-    if (otps[d.id] !== d.otp) return cb({ ok: false, msg: "Invalid OTP!" });
-    delete otps[d.id];
-    users[d.id] = { id: d.id, name: d.name, pass: d.pass, bio: "Hey there! I am using Live Chat HR.", dp: "" };
+    users[d.id] = { id: d.id, name: d.name, phone: d.phone, pass: d.pass, bio: "Hey there! I am using Live Chat HR.", dp: "" };
     fs.writeFileSync("users.json", JSON.stringify(users, null, 2));
     io.emit("users updated");
     cb({ ok: true, user: users[d.id] });
   });
 
   socket.on("login", (d, cb) => {
-    const u = users[d.id];
-    if (!u || u.pass !== d.pass) return cb({ ok: false, msg: "Wrong Email or Password!" });
+    let u = users[d.loginId];
+    if (!u) {
+      u = Object.values(users).find(user => user.phone === d.loginId);
+    }
+    if (!u || u.pass !== d.pass) return cb({ ok: false, msg: "ইমেইল/নম্বর বা পাসওয়ার্ড ভুল হয়েছে!" });
     cb({ ok: true, user: u });
   });
 

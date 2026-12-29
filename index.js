@@ -15,7 +15,7 @@ const mail = nodemailer.createTransport({
   service: "gmail",
   auth: {
     user: "hridoy83300@gmail.com",
-    pass: "cfhkkpbbjcmqmrza"
+    pass: "reaxzuzyvbkogixe"
   }
 });
 

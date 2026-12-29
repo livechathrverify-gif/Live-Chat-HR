@@ -243,5 +243,6 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => { for (let [u, s] of onlineUsers.entries()) if (s === socket.id) { onlineUsers.delete(u); break; } io.emit('online_users', Array.from(onlineUsers.keys())); });
 });
 
+app.post('/api/admin/login',(req,res)=>{if(req.body.username==='Hridoy'&&req.body.password==='Hridoy 03924859')res.json({success:true});else res.status(401).json({error:'Invalid Admin Username or Password'})});
 app.get(['/admin', '/users'], (req, res) => res.sendFile(path.join(__dirname, 'public', 'admin.html')));
 server.listen(process.env.PORT || 10000, () => console.log('Live Chat HR v3.0 Ready'));

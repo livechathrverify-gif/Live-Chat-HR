@@ -1,107 +1,41 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Live Chat HR - Ultra Admin Control</title>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Chat HR - Ultra Admin</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', sans-serif; }
-    body { background: #0f172a; color: #f8fafc; padding: 16px; }
-    .card { background: #1e293b; padding: 28px; border-radius: 16px; max-width: 400px; margin: 60px auto; border: 1px solid #334155; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
-    h2 { color: #38bdf8; text-align: center; margin-bottom: 18px; }
-    input { width: 100%; padding: 12px; margin-bottom: 12px; border-radius: 8px; border: 1px solid #475569; background: #0f172a; color: #fff; outline: none; }
-    button { width: 100%; padding: 12px; border: none; border-radius: 8px; background: #0284c7; color: #fff; font-weight: bold; cursor: pointer; }
-    #dash { display: none; max-width: 1100px; margin: 0 auto; }
-    .top { display: flex; justify-content: space-between; align-items: center; background: #1e293b; padding: 16px 20px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #334155; }
-    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-bottom: 20px; }
-    .stat { background: #1e293b; padding: 18px; border-radius: 12px; text-align: center; border: 1px solid #334155; }
-    .stat b { font-size: 26px; color: #38bdf8; display: block; margin-top: 6px; }
-    table { width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 12px; overflow: hidden; }
-    th, td { padding: 14px; border-bottom: 1px solid #334155; text-align: left; font-size: 14px; }
-    th { background: #0f172a; color: #94a3b8; }
-    .btn-sm { width: auto; padding: 6px 12px; font-size: 12px; margin-right: 4px; }
-    .btn-red { background: #ef4444; }
-    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); justify-content: center; align-items: center; padding: 16px; }
+    *{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif}body{background:#0b0f19;color:#f8fafc;padding:16px}
+    .wrap{max-width:1100px;margin:0 auto}.top{display:flex;justify-content:space-between;align-items:center;background:#131b2e;padding:16px 20px;border-radius:14px;margin-bottom:18px;border:1px solid #1e293b}
+    .top h2{color:#0084ff;font-size:20px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:18px}
+    .stat{background:#131b2e;padding:16px;border-radius:12px;text-align:center;border:1px solid #1e293b}.stat b{font-size:26px;color:#0084ff;display:block;margin-top:4px}
+    input{width:100%;padding:12px 16px;margin-bottom:12px;border-radius:10px;border:1px solid #1e293b;background:#131b2e;color:#fff;outline:none}
+    table{width:100%;border-collapse:collapse;background:#131b2e;border-radius:12px;overflow:hidden}th,td{padding:14px;border-bottom:1px solid #1e293b;text-align:left;font-size:14px}
+    th{background:#090d16;color:#94a3b8}button{padding:7px 12px;border:none;border-radius:8px;background:#0084ff;color:#fff;font-weight:bold;cursor:pointer;font-size:12px}
+    .bred{background:#ef4444;margin-left:4px}.mod{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);justify-content:center;align-items:center;padding:16px}
+    .card{background:#131b2e;padding:24px;border-radius:16px;width:100%;max-width:400px;border:1px solid #1e293b}
   </style>
 </head>
 <body>
-  <div id="login" class="card">
-    <h2>Live Chat HR Admin</h2>
-    <input type="text" id="au" placeholder="Admin Username (admin)">
-    <input type="password" id="ap" placeholder="Password (hr123456)">
-    <button onclick="login()">Login to Dashboard</button>
-  </div>
-
-  <div id="dash">
-    <div class="top">
-      <h3 style="color:#38bdf8;">🛡️ Live Chat HR - Admin Control</h3>
-      <button class="btn-sm btn-red" onclick="localStorage.removeItem('hr_adm');location.reload()">Logout</button>
-    </div>
+  <div class="wrap">
+    <div class="top"><h2>🛡️ Live Chat HR - Direct Admin</h2><button onclick="ld()">🔄 Refresh</button></div>
     <div class="stats">
       <div class="stat">Total Users<b id="su">0</b></div>
-      <div class="stat">Online Now<b id="so" style="color:#22c55e;">0</b></div>
-      <div class="stat">Total Messages<b id="sm">0</b></div>
-      <div class="stat">Total Groups<b id="sg">0</b></div>
+      <div class="stat">Online Now<b id="so" style="color:#22c55e">0</b></div>
+      <div class="stat">Messages<b id="sm">0</b></div>
+      <div class="stat">Groups<b id="sg">0</b></div>
     </div>
-    <input type="text" id="q" placeholder="Search by Name, Email, or Phone..." onkeyup="filter()">
-    <div style="overflow-x:auto;">
-      <table>
-        <thead><tr><th>Name</th><th>Email / Phone</th><th>Password</th><th>Actions</th></tr></thead>
-        <tbody id="tb"></tbody>
-      </table>
-    </div>
+    <input id="q" placeholder="🔍 Search user by Name, Email, or Phone..." onkeyup="flt()">
+    <div style="overflow-x:auto"><table><thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Password</th><th>Actions</th></tr></thead><tbody id="tb"></tbody></table></div>
   </div>
-
-  <div id="modal" class="modal">
-    <div class="card" style="margin:0; width:100%;">
-      <h2>Edit User Account</h2>
-      <input type="hidden" id="eid">
-      <input type="text" id="en" placeholder="Full Name">
-      <input type="text" id="ec" placeholder="Email or Phone">
-      <input type="text" id="epass" placeholder="New Password">
-      <button onclick="saveEdit()">Save Changes</button>
-      <button class="btn-red" style="margin-top:8px;" onclick="document.getElementById('modal').style.display='none'">Cancel</button>
-    </div>
-  </div>
-
+  <div id="mod" class="mod"><div class="card"><h3 style="color:#0084ff;margin-bottom:14px">Edit User Account</h3><input type="hidden" id="eid"><input id="en" placeholder="Full Name"><input id="ee" placeholder="Email"><input id="ep" placeholder="Phone Number"><input id="epw" placeholder="Password"><button style="width:100%;padding:12px" onclick="sav()">Save Changes</button><button class="bred" style="width:100%;padding:12px;margin:8px 0 0" onclick="mod.style.display='none'">Cancel</button></div></div>
   <script>
-    let users = [];
-    if (localStorage.getItem('hr_adm')) showDash();
-    async function login() {
-      const r = await fetch('/api/admin/login', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ username: au.value, password: ap.value }) });
-      const d = await r.json();
-      if (d.success) { localStorage.setItem('hr_adm', d.token); showDash(); } else alert(d.error);
-    }
-    function showDash() { login.style.display='none'; dash.style.display='block'; load(); }
-    async function load() {
-      const r = await fetch('/api/admin/dashboard');
-      const d = await r.json();
-      users = d.users;
-      su.innerText = d.stats.totalUsers; so.innerText = d.stats.onlineUsers;
-      sm.innerText = d.stats.totalMessages; sg.innerText = d.stats.totalGroups;
-      render(users);
-    }
-    function render(list) {
-      tb.innerHTML = list.map(u => `<tr>
-        <td><b>${u.name}</b></td><td>${u.contact}</td><td style="color:#fbbf24; font-family:monospace;">${u.password}</td>
-        <td>
-          <button class="btn-sm" onclick="openEdit('${u._id}','${u.name}','${u.contact}','${u.password}')">Edit</button>
-          <button class="btn-sm btn-red" onclick="delUser('${u._id}','${u.name}')">Delete</button>
-        </td>
-      </tr>`).join('');
-    }
-    function filter() { const v = q.value.toLowerCase(); render(users.filter(u => u.name.toLowerCase().includes(v) || u.contact.toLowerCase().includes(v))); }
-    function openEdit(id, n, c, pw) { eid.value=id; en.value=n; ec.value=c; epass.value=pw; modal.style.display='flex'; }
-    async function saveEdit() {
-      const r = await fetch('/api/admin/user/' + eid.value, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ name: en.value, contact: ec.value, password: epass.value }) });
-      const d = await r.json();
-      if (d.success) { modal.style.display='none'; load(); } else alert(d.error);
-    }
-    async function delUser(id, n) {
-      if (!confirm('Permanently delete ' + n + ' and all their messages?')) return;
-      const r = await fetch('/api/admin/user/' + id, { method: 'DELETE' });
-      if ((await r.json()).success) load();
-    }
+    let us=[]; ld();
+    async function ld(){const d=await(await fetch('/api/admin/dashboard')).json();us=d.users;su.innerText=d.stats.totalUsers;so.innerText=d.stats.onlineUsers;sm.innerText=d.stats.totalMessages;sg.innerText=d.stats.totalGroups;rnd(us)}
+    function rnd(l){tb.innerHTML=l.map(u=>`<tr><td><b>${u.name}</b></td><td>${u.email||'-'}</td><td>${u.phone||'-'}</td><td style="color:#fbbf24">${u.password||'None'}</td><td><button onclick="edt('${u._id}','${u.name}','${u.email||''}','${u.phone||''}','${u.password||''}')">Edit</button><button class="bred" onclick="del('${u._id}','${u.name}')">Delete</button></td></tr>`).join('')}
+    function flt(){const v=q.value.toLowerCase();rnd(us.filter(u=>u.name.toLowerCase().includes(v)||(u.email||'').includes(v)||(u.phone||'').includes(v)))}
+    function edt(i,n,e,p,pw){eid.value=i;en.value=n;ee.value=e;ep.value=p;epw.value=pw;mod.style.display='flex'}
+    async function sav(){if((await(await fetch('/api/admin/user/'+eid.value,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:en.value,email:ee.value,phone:ep.value,password:epw.value})})).json()).success){mod.style.display='none';ld()}}
+    async function del(i,n){if(confirm('Delete '+n+' permanently?')){await fetch('/api/admin/user/'+i,{method:'DELETE'});ld()}}
   </script>
 </body>
 </html>

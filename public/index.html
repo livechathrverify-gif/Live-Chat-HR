@@ -1,285 +1,201 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Live Chat HR</title>
   <script src="/socket.io/socket.io.js"></script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
-    body { background: #0b141a; color: #e9edef; height: 100vh; overflow: hidden; }
-    #auth { display: flex; justify-content: center; align-items: center; height: 100vh; padding: 20px; background: linear-gradient(135deg, #0084ff, #00a884); }
-    .box { background: #111b21; padding: 28px; border-radius: 16px; width: 100%; max-width: 370px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
-    .box h1 { text-align: center; color: #00a884; margin-bottom: 6px; font-size: 26px; }
-    .box p.sub { text-align: center; color: #8696a0; font-size: 13px; margin-bottom: 18px; }
-    .box input { width: 100%; padding: 12px; margin-bottom: 12px; border-radius: 10px; border: 1px solid #2a3942; background: #202c33; color: #fff; font-size: 15px; outline: none; }
-    .btn { width: 100%; padding: 12px; border: none; border-radius: 10px; background: #00a884; color: #111b21; font-weight: bold; font-size: 16px; cursor: pointer; }
-    #app { display: none; height: 100vh; width: 100vw; }
-    .side { width: 100%; max-width: 370px; background: #111b21; border-right: 1px solid #222e35; display: flex; flex-direction: column; }
-    .chat { flex: 1; display: flex; flex-direction: column; background: #0b141a; }
-    .top { padding: 14px 16px; background: #202c33; display: flex; justify-content: space-between; align-items: center; }
-    .top h2 { color: #00a884; font-size: 20px; font-weight: 800; }
-    .top button { background: none; border: none; color: #e9edef; font-size: 18px; margin-left: 12px; cursor: pointer; }
-    .sbar { padding: 10px; border-bottom: 1px solid #222e35; }
-    .sbar input { width: 100%; padding: 10px 14px; border-radius: 20px; border: none; background: #202c33; color: #fff; outline: none; font-size: 14px; }
-    .tabs { display: flex; border-bottom: 1px solid #222e35; }
-    .tab { flex: 1; padding: 12px; text-align: center; color: #8696a0; cursor: pointer; font-weight: bold; font-size: 14px; }
-    .tab.act { color: #00a884; border-bottom: 3px solid #00a884; }
-    .badge { background: #ef4444; color: #fff; padding: 2px 6px; border-radius: 10px; font-size: 11px; margin-left: 4px; }
-    .list { flex: 1; overflow-y: auto; }
-    .item { display: flex; align-items: center; padding: 12px 16px; border-bottom: 1px solid #222e35; cursor: pointer; }
-    .item:hover { background: #202c33; }
-    .av { width: 44px; height: 44px; border-radius: 50%; background: #00a884; color: #111b21; display: flex; justify-content: center; align-items: center; font-weight: bold; margin-right: 12px; position: relative; flex-shrink: 0; }
-    .dot { width: 11px; height: 11px; background: #22c55e; border-radius: 50%; position: absolute; bottom: 0; right: 0; border: 2px solid #111b21; }
-    .rbtn { padding: 6px 10px; border: none; border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer; margin-left: 4px; }
-    .msgs { flex: 1; padding: 14px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
-    .msg { max-width: 78%; padding: 10px 14px; border-radius: 14px; font-size: 15px; word-wrap: break-word; }
-    .sent { align-self: flex-end; background: #005c4b; }
-    .recv { align-self: flex-start; background: #202c33; }
-    .msg img, .msg video { max-width: 100%; border-radius: 8px; margin-top: 4px; max-height: 240px; }
-    .msg audio { max-width: 210px; height: 34px; margin-top: 4px; }
-    .mfoot { display: flex; justify-content: space-between; font-size: 11px; color: #8696a0; margin-top: 4px; gap: 8px; }
-    .ibar { padding: 10px; background: #202c33; display: flex; align-items: center; gap: 8px; }
-    .ibar input[type=text] { flex: 1; padding: 10px 14px; border-radius: 20px; border: none; background: #2a3942; color: #fff; outline: none; }
-    .ibtn { background: none; border: none; color: #8696a0; font-size: 20px; cursor: pointer; }
-    .rec { color: #ef4444 !important; }
-    .sbtn { background: #00a884; border: none; color: #111b21; width: 40px; height: 40px; border-radius: 50%; font-weight: bold; cursor: pointer; }
-    .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); justify-content: center; align-items: center; z-index: 999; padding: 16px; }
-    #callUI { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #0b141a; z-index: 1000; flex-direction: column; justify-content: space-between; align-items: center; padding: 24px; }
-    #rv { width: 100%; max-width: 500px; height: 65vh; object-fit: cover; border-radius: 14px; background: #111b21; }
-    #lv { width: 100px; height: 140px; object-fit: cover; border-radius: 10px; position: absolute; bottom: 110px; right: 24px; border: 2px solid #00a884; }
-    @media(max-width:768px){ .side{max-width:100%;} .chat{display:none; position:fixed; top:0; left:0; width:100%; height:100%; z-index:50;} .chat.act{display:flex;} }
+    *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+    body{background:#0b0f19;color:#f1f5f9;height:100vh;overflow:hidden}
+    #auth{display:flex;justify-content:center;align-items:center;height:100vh;padding:20px;background:radial-gradient(circle at top,#172554,#0b0f19)}
+    .box{background:#131b2e;padding:28px;border-radius:18px;width:100%;max-width:380px;border:1px solid #1e293b;box-shadow:0 12px 30px rgba(0,0,0,0.5)}
+    .logo{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#0084ff,#00c6ff);color:#fff;font-size:26px;display:flex;justify-content:center;align-items:center;margin:0 auto 10px}
+    .box h1{text-align:center;color:#0084ff;font-size:24px;margin-bottom:6px}
+    .box p.sub{text-align:center;color:#94a3b8;font-size:13px;margin-bottom:18px}
+    .box input,.box select{width:100%;padding:12px 14px;margin-bottom:12px;border-radius:10px;border:1px solid #26334d;background:#0b0f19;color:#fff;font-size:15px;outline:none}
+    .btn{width:100%;padding:12px;border:none;border-radius:10px;background:#0084ff;color:#fff;font-weight:bold;font-size:16px;cursor:pointer}
+    #app{display:none;height:100vh;width:100vw}
+    .side{width:100%;max-width:360px;background:#131b2e;border-right:1px solid #1e293b;display:flex;flex-direction:column}
+    .chat{flex:1;display:flex;flex-direction:column;background:#0b0f19}
+    .top{padding:12px 16px;background:#131b2e;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center}
+    .top h2{font-size:20px;font-weight:800;color:#0084ff}
+    .top button{background:#1e293b;border:none;color:#f1f5f9;width:36px;height:36px;border-radius:50%;font-size:16px;margin-left:6px;cursor:pointer}
+    .sbar{padding:10px 14px}
+    .sbar input{width:100%;padding:10px 16px;border-radius:20px;border:1px solid #1e293b;background:#0b0f19;color:#fff;font-size:14px;outline:none}
+    .tabs{display:flex;padding:0 14px 8px;gap:8px;border-bottom:1px solid #1e293b}
+    .tab{flex:1;padding:8px;text-align:center;border-radius:18px;font-size:14px;font-weight:600;color:#94a3b8;cursor:pointer;background:#0b0f19}
+    .tab.act{background:#0084ff;color:#fff}
+    .badge{background:#ef4444;color:#fff;padding:2px 6px;border-radius:10px;font-size:11px}
+    .list{flex:1;overflow-y:auto;padding:6px}
+    .item{display:flex;align-items:center;padding:10px;border-radius:12px;cursor:pointer}
+    .item:hover{background:#1e293b}
+    .av{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#0084ff,#00c6ff);color:#fff;display:flex;justify-content:center;align-items:center;font-weight:bold;font-size:18px;margin-right:12px;position:relative;flex-shrink:0}
+    .dot{width:12px;height:12px;background:#22c55e;border-radius:50%;position:absolute;bottom:0;right:0;border:2px solid #131b2e}
+    .rbtn{padding:7px 12px;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;margin-left:4px}
+    .msgs{flex:1;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+    .msg{max-width:75%;padding:10px 14px;border-radius:18px;font-size:15px;word-wrap:break-word;line-height:1.4}
+    .sent{align-self:flex-end;background:#0084ff;color:#fff;border-bottom-right-radius:4px}
+    .recv{align-self:flex-start;background:#1e293b;color:#f1f5f9;border-bottom-left-radius:4px}
+    .msg img,.msg video{max-width:100%;border-radius:12px;margin-top:4px;max-height:240px}
+    .msg audio{max-width:210px;height:36px;margin-top:4px}
+    .mfoot{display:flex;justify-content:space-between;font-size:10px;opacity:0.75;margin-top:4px;gap:8px}
+    .ibar{padding:10px 12px;border-top:1px solid #1e293b;display:flex;align-items:center;gap:8px;background:#131b2e}
+    .ibar input[type=text]{flex:1;padding:10px 16px;border-radius:20px;border:1px solid #26334d;background:#0b0f19;color:#fff;font-size:15px;outline:none}
+    .ibtn{background:none;border:none;color:#0084ff;font-size:22px;cursor:pointer}
+    .rec{color:#ef4444!important;animation:pulse 1s infinite}@keyframes pulse{50%{transform:scale(1.2)}}
+    .sbtn{background:#0084ff;border:none;color:#fff;width:38px;height:38px;border-radius:50%;font-size:16px;cursor:pointer}
+    .cbtn{background:#1e293b!important;color:#0084ff!important}
+    .modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);justify-content:center;align-items:center;z-index:999;padding:16px;overflow-y:auto}
+    #callUI{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:#0b0f19;color:#fff;z-index:1000;flex-direction:column;justify-content:space-between;align-items:center;padding:30px 20px}
+    #rv{width:100%;max-width:500px;height:65vh;object-fit:cover;border-radius:16px;background:#131b2e}
+    #lv{width:100px;height:140px;object-fit:cover;border-radius:12px;position:absolute;bottom:110px;right:24px;border:2px solid #0084ff}
+    @media(max-width:768px){.side{max-width:100%}.chat{display:none;position:fixed;top:0;left:0;width:100%;height:100%;z-index:50}.chat.act{display:flex}}
   </style>
 </head>
 <body>
   <div id="auth">
     <div class="box">
+      <div class="logo">💬</div>
       <h1>Live Chat HR</h1>
-      <p class="sub" id="asub">Sign in to continue</p>
-      <input type="text" id="rn" placeholder="Full Name" style="display:none;">
+      <p class="sub">Enter Name & Email/Phone (No password required)</p>
+      <input type="text" id="rn" placeholder="Full Name">
       <input type="text" id="ac" placeholder="Email or Phone Number">
-      <input type="password" id="apw" placeholder="Password">
-      <button class="btn" id="abtn" onclick="auth()">Login</button>
-      <p style="text-align:center; margin-top:14px; color:#53bdeb; cursor:pointer; font-size:14px;" id="atog" onclick="togAuth()">Create New Account (Sign Up)</p>
+      <input type="password" id="apw" placeholder="Password (Optional / If set)">
+      <button class="btn" onclick="auth()">Continue to Chat</button>
+      <p style="text-align:center;margin-top:14px;color:#0084ff;cursor:pointer;font-size:13px" onclick="fmod.style.display='flex'">Forgot Password?</p>
     </div>
   </div>
-
   <div id="app">
     <div class="side">
-      <div class="top">
-        <h2>Live Chat HR</h2>
-        <div>
-          <button title="Create Group" onclick="openGrp()">👥+</button>
-          <button title="Logout" onclick="localStorage.removeItem('hr_u');location.reload()">🚪</button>
-        </div>
-      </div>
-      <div class="sbar"><input type="text" id="sq" placeholder="🔍 Search name, email, or phone to add..." onkeyup="searchU()"></div>
-      <div class="tabs">
-        <div class="tab act" id="tc" onclick="swTab('c')">Chats & Groups</div>
-        <div class="tab" id="tr" onclick="swTab('r')">Requests <span class="badge" id="rb" style="display:none;">0</span></div>
-      </div>
+      <div class="top"><h2>Live Chat HR</h2><div><button title="My Profile & Settings" onclick="openProf()">⚙️</button><button title="New Group" onclick="openGrp()">👥</button><button title="Logout" onclick="localStorage.removeItem('hr_u');location.reload()">🚪</button></div></div>
+      <div class="sbar"><input type="text" id="sq" placeholder="🔍 Search Name, Email, or Phone..." onkeyup="searchU()"></div>
+      <div class="tabs"><div class="tab act" id="tc" onclick="swTab('c')">Chats</div><div class="tab" id="tr" onclick="swTab('r')">Requests <span class="badge" id="rb" style="display:none">0</span></div></div>
       <div class="list" id="lst"></div>
     </div>
-
     <div class="chat" id="chatBox">
-      <div class="top" id="chead" style="display:none;">
-        <div style="display:flex; align-items:center;">
-          <button style="margin:0 10px 0 0;" onclick="chatBox.classList.remove('act');cur=null;">←</button>
-          <div class="av" id="cav">U</div>
-          <div><div id="ctitle" style="font-weight:bold;">Name</div><div id="cstat" style="font-size:12px; color:#8696a0;">Offline</div></div>
+      <div class="top" id="chead" style="display:none">
+        <div style="display:flex;align-items:center">
+          <button style="margin:0 10px 0 0;background:none;font-size:20px" onclick="chatBox.classList.remove('act');cur=null">←</button>
+          <div class="av" id="cav" style="width:40px;height:40px;font-size:16px">U</div>
+          <div><div id="ctitle" style="font-weight:700;font-size:16px">Name</div><div id="cstat" style="font-size:12px;color:#94a3b8">Offline</div></div>
         </div>
-        <div id="cbtns">
-          <button title="Audio Call" onclick="call('audio')">📞</button>
-          <button title="Video Call" onclick="call('video')">📹</button>
-        </div>
+        <div id="cbtns"><button class="cbtn" onclick="call('audio')">📞</button><button class="cbtn" onclick="call('video')">📹</button></div>
       </div>
-      <div class="msgs" id="mbox"><p style="margin:auto; color:#8696a0;">Select a friend or group to start messaging</p></div>
-      <div id="typ" style="padding:2px 14px; font-size:12px; color:#00a884; height:20px;"></div>
-      <div class="ibar" id="cfoot" style="display:none;">
-        <input type="file" id="mf" accept="image/*,video/*" style="display:none;" onchange="upMedia()">
-        <button class="ibtn" title="Send Photo/Video" onclick="mf.click()">📎</button>
-        <button class="ibtn" id="mic" title="Voice Message" onclick="recVoice()">🎤</button>
-        <input type="text" id="mi" placeholder="Type a message..." onkeyup="onTyp(event)">
+      <div class="msgs" id="mbox"><p id="emptyTxt" style="margin:auto;color:#94a3b8">Select a chat or search to add friends</p></div>
+      <div id="typ" style="padding:2px 16px;font-size:12px;color:#0084ff;height:20px"></div>
+      <div class="ibar" id="cfoot" style="display:none">
+        <input type="file" id="mf" accept="image/*,video/*" style="display:none" onchange="upMedia()">
+        <button class="ibtn" onclick="mf.click()">🖼️</button>
+        <button class="ibtn" id="mic" onclick="recVoice()">🎤</button>
+        <input type="text" id="mi" placeholder="Message..." onkeyup="onTyp(event)">
         <button class="sbtn" onclick="sendTxt()">➤</button>
       </div>
     </div>
   </div>
 
-  <div class="modal" id="gmod">
-    <div class="box">
-      <h3 style="color:#00a884; margin-bottom:12px;">Create New Group</h3>
-      <input type="text" id="gn" placeholder="Group Name">
-      <div id="gfl" style="max-height:180px; overflow-y:auto; margin-bottom:12px;"></div>
-      <button class="btn" onclick="mkGrp()">Create Group</button>
-      <button class="btn" style="background:#64748b; color:#fff; margin-top:8px;" onclick="gmod.style.display='none'">Cancel</button>
-    </div>
-  </div>
+  <div class="modal" id="pmod"><div class="box"><h3 style="color:#0084ff;margin-bottom:14px" id="pTitle">Profile & Settings</h3>
+    <label style="font-size:12px;color:#94a3b8">Language / ভাষা</label>
+    <select id="plang"><option value="en">English</option><option value="bn">বাংলা (Bengali)</option></select>
+    <label style="font-size:12px;color:#94a3b8">Full Name</label><input id="pname" placeholder="Name">
+    <label style="font-size:12px;color:#94a3b8">Email</label><input id="pemail" placeholder="Email">
+    <label style="font-size:12px;color:#94a3b8">Phone Number</label><input id="pphone" placeholder="Phone Number">
+    <label style="font-size:12px;color:#94a3b8">Change / Set Password (Leave empty for none)</label><input id="ppass" placeholder="New Password">
+    <button class="btn" onclick="saveProf()" id="psaveBtn">Save Profile</button>
+    <button class="btn" style="background:#1e293b;margin-top:8px" onclick="pmod.style.display='none'">Close</button>
+  </div></div>
 
-  <div id="callUI">
-    <div style="text-align:center;"><h2 id="cname" style="color:#00a884;">Calling...</h2><p id="cst">Connecting...</p></div>
-    <video id="rv" autoplay playsinline></video>
-    <video id="lv" autoplay playsinline muted></video>
-    <div style="display:flex; gap:20px;">
-      <button class="sbtn" id="ansBtn" style="width:56px; height:56px; font-size:22px; display:none;" onclick="ansCall()">📞</button>
-      <button class="sbtn" style="width:56px; height:56px; font-size:22px; background:#ef4444; color:#fff;" onclick="endCall()">📵</button>
-    </div>
-  </div>
+  <div class="modal" id="fmod"><div class="box"><h3 style="color:#0084ff;margin-bottom:12px">Reset Password</h3>
+    <input id="fcontact" placeholder="Enter your Email or Phone">
+    <input id="fnewpass" type="password" placeholder="Enter New Password">
+    <button class="btn" onclick="resetPass()">Reset Password</button>
+    <button class="btn" style="background:#1e293b;margin-top:8px" onclick="fmod.style.display='none'">Cancel</button>
+  </div></div>
+
+
+  <div class="modal" id="gmod"><div class="box"><h3 style="margin-bottom:12px;color:#0084ff">Create New Group</h3><input id="gn" placeholder="Group Name"><div id="gfl" style="max-height:180px;overflow-y:auto;margin-bottom:12px"></div><button class="btn" onclick="mkGrp()">Create Group</button><button class="btn" style="background:#1e293b;margin-top:8px" onclick="gmod.style.display='none'">Cancel</button></div></div>
+  <div id="callUI"><div style="text-align:center"><h2 id="cname" style="color:#0084ff">Calling...</h2><p id="cst" style="color:#94a3b8;margin-top:4px">Connecting...</p></div><video id="rv" autoplay playsinline></video><video id="lv" autoplay playsinline muted></video><div style="display:flex;gap:24px"><button class="sbtn" id="ansBtn" style="width:60px;height:60px;font-size:24px;background:#22c55e;display:none" onclick="ansCall()">📞</button><button class="sbtn" style="width:60px;height:60px;font-size:24px;background:#ef4444" onclick="endCall()">📵</button></div></div>
+
   <script>
-    const socket = io();
-    let me = JSON.parse(localStorage.getItem('hr_u') || 'null'), grps = [], onl = [], sign = false, tab = 'c', cur = null, tOut;
-    if (me) startApp();
-
-    function togAuth() {
-      sign = !sign; rn.style.display = sign ? 'block' : 'none';
-      asub.innerText = sign ? 'Create a new account' : 'Sign in to continue';
-      abtn.innerText = sign ? 'Sign Up' : 'Login';
-      atog.innerText = sign ? 'Already have an account? Login' : 'Create New Account (Sign Up)';
-    }
-    async function auth() {
-      const r = await fetch(sign ? '/api/register' : '/api/login', {
-        method: 'POST', headers: {'Content-Type':'application/json'},
-        body: JSON.stringify({ name: rn.value, contact: ac.value, password: apw.value })
-      });
-      const d = await r.json();
-      if (d.success) { me = d.user; localStorage.setItem('hr_u', JSON.stringify(me)); startApp(); } else alert(d.error);
-    }
-    async function startApp() {
-      document.getElementById('auth').style.display = 'none';
-      app.style.display = 'flex';
-      socket.emit('join', me._id);
-      await loadMe();
-    }
-    async function loadMe() {
-      const r = await fetch('/api/user/' + me._id);
-      if (!r.ok) { localStorage.removeItem('hr_u'); return location.reload(); }
-      const d = await r.json(); me = d.user; grps = d.groups || [];
-      localStorage.setItem('hr_u', JSON.stringify(me));
-      grps.forEach(g => socket.emit('join_group', g._id));
-      const rc = (me.friendRequests || []).length;
-      rb.innerText = rc; rb.style.display = rc > 0 ? 'inline' : 'none';
-      if (!sq.value.trim()) renderList();
-    }
-    function swTab(t) { tab = t; tc.classList.toggle('act', t==='c'); tr.classList.toggle('act', t==='r'); sq.value=''; renderList(); }
-    function renderList() {
-      lst.innerHTML = '';
-      if (tab === 'c') {
-        grps.forEach(g => lst.innerHTML += `<div class="item" onclick="openChat('${g._id}','${g.name}',true)"><div class="av" style="background:#0084ff;color:#fff;">👥</div><div><b>${g.name}</b><div style="font-size:12px;color:#8696a0;">Group (${g.members.length} members)</div></div></div>`);
-        (me.friends || []).forEach(f => {
-          const on = onl.includes(f._id);
-          lst.innerHTML += `<div class="item" onclick="openChat('${f._id}','${f.name}',false)"><div class="av">${f.name[0].toUpperCase()}${on?'<span class="dot"></span>':''}</div><div><b>${f.name}</b><div style="font-size:12px;color:#8696a0;">${on?'Online':f.contact}</div></div></div>`;
-        });
-        if (!grps.length && !(me.friends||[]).length) lst.innerHTML = '<p style="text-align:center;color:#8696a0;padding:24px;font-size:14px;">Search by name, email, or phone above to find profiles and send friend requests.</p>';
-      } else {
-        (me.friendRequests || []).forEach(r => lst.innerHTML += `<div class="item"><div class="av">${r.name[0].toUpperCase()}</div><div style="flex:1;"><b>${r.name}</b><div style="font-size:12px;color:#8696a0;">${r.contact}</div></div><button class="rbtn" style="background:#00a884;" onclick="respReq('${r._id}','accept')">Accept</button><button class="rbtn" style="background:#ef4444;color:#fff;" onclick="respReq('${r._id}','reject')">Decline</button></div>`);
-        if (!(me.friendRequests||[]).length) lst.innerHTML = '<p style="text-align:center;color:#8696a0;padding:24px;font-size:14px;">No pending friend requests</p>';
+    const socket=io();let me=JSON.parse(localStorage.getItem('hr_u')||'null'),grps=[],onl=[],tab='c',cur=null,tOut;
+    const dict={
+      en:{chats:'Chats',reqs:'Requests',search:'🔍 Search Name, Email, or Phone...',msg:'Message...',empty:'Select a chat or search to add friends',pTitle:'Profile & Settings',save:'Save Profile'},
+      bn:{chats:'চ্যাট ও গ্রুপ',reqs:'রিকোয়েস্ট',search:'🔍 নাম, ইমেইল বা নাম্বার খুঁজুন...',msg:'মেসেজ লিখুন...',empty:'বন্ধু বা গ্রুপ সিলেক্ট করে মেসেজ দিন',pTitle:'প্রোফাইল ও সেটিংস',save:'সেভ করুন'}
+    };
+    function applyLang(){const l=dict[(me&&me.language)||'en'];tc.innerText=l.chats;tr.innerHTML=l.reqs+` <span class="badge" id="rb" style="display:${(me&&me.friendRequests&&me.friendRequests.length)?'inline':'none'}">${(me&&me.friendRequests)?me.friendRequests.length:0}</span>`;sq.placeholder=l.search;mi.placeholder=l.msg;if(document.getElementById('emptyTxt'))emptyTxt.innerText=l.empty;pTitle.innerText=l.pTitle;psaveBtn.innerText=l.save}
+    if(me)startApp();
+    async function auth(){const d=await(await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:rn.value,contact:ac.value,password:apw.value})})).json();if(d.success){me=d.user;localStorage.setItem('hr_u',JSON.stringify(me));startApp()}else alert(d.error)}
+    async function resetPass(){const d=await(await fetch('/api/forgot-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contact:fcontact.value,newPassword:fnewpass.value})})).json();if(d.success){alert('Password Updated!');fmod.style.display='none'}else alert(d.error)}
+    function openProf(){pname.value=me.name;pemail.value=me.email||'';pphone.value=me.phone||'';ppass.value=me.password||'';plang.value=me.language||'en';pmod.style.display='flex'}
+    async function saveProf(){const d=await(await fetch('/api/profile/'+me._id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:pname.value,email:pemail.value,phone:pphone.value,password:ppass.value,language:plang.value})})).json();if(d.success){me=d.user;localStorage.setItem('hr_u',JSON.stringify(me));applyLang();pmod.style.display='none';alert('Updated!')}else alert(d.error)}
+    async function startApp(){document.getElementById('auth').style.display='none';app.style.display='flex';socket.emit('join',me._id);applyLang();await loadMe()}
+    async function loadMe(){const r=await fetch('/api/user/'+me._id);if(!r.ok){localStorage.removeItem('hr_u');return location.reload()}const d=await r.json();me=d.user;grps=d.groups||[];localStorage.setItem('hr_u',JSON.stringify(me));applyLang();grps.forEach(g=>socket.emit('join_group',g._id));if(!sq.value.trim())renderList()}
+    function swTab(t){tab=t;tc.classList.toggle('act',t==='c');tr.classList.toggle('act',t==='r');sq.value='';renderList()}
+    function renderList(){
+      lst.innerHTML='';
+      if(tab==='c'){
+        grps.forEach(g=>lst.innerHTML+=`<div class="item" onclick="openChat('${g._id}','${g.name}',true)"><div class="av">👥</div><div><b>${g.name}</b><div style="font-size:12px;color:#94a3b8">Group · ${g.members.length} members</div></div></div>`);
+        (me.friends||[]).forEach(f=>{const on=onl.includes(f._id);lst.innerHTML+=`<div class="item" onclick="openChat('${f._id}','${f.name}',false)"><div class="av">${f.name[0].toUpperCase()}${on?'<span class="dot"></span>':''}</div><div><b>${f.name}</b><div style="font-size:12px;color:${on?'#22c55e':'#94a3b8'}">${on?'Active now':f.contact}</div></div></div>`});
+        if(!grps.length&&!(me.friends||[]).length)lst.innerHTML='<p style="text-align:center;color:#94a3b8;padding:30px;font-size:14px">Search by name, email, or phone above to send a friend request.</p>';
+      }else{
+        (me.friendRequests||[]).forEach(r=>lst.innerHTML+=`<div class="item"><div class="av">${r.name[0].toUpperCase()}</div><div style="flex:1"><b>${r.name}</b><div style="font-size:12px;color:#94a3b8">${r.contact}</div></div><button class="rbtn" style="background:#0084ff;color:#fff" onclick="respReq('${r._id}','accept')">Confirm</button><button class="rbtn" style="background:#1e293b;color:#fff" onclick="respReq('${r._id}','reject')">Delete</button></div>`);
+        if(!(me.friendRequests||[]).length)lst.innerHTML='<p style="text-align:center;color:#94a3b8;padding:30px;font-size:14px">No friend requests</p>';
       }
     }
-    async function searchU() {
-      if (!sq.value.trim()) return renderList();
-      const us = await (await fetch(`/api/search?q=${encodeURIComponent(sq.value)}&currentUserId=${me._id}`)).json();
-      const fids = (me.friends||[]).map(f=>f._id), sids = (me.sentRequests||[]).map(s=>s._id||s);
-      lst.innerHTML = us.map(u => {
-        let b = `<button class="rbtn" style="background:#0084ff;color:#fff;" onclick="sendReq('${u._id}')">Add Friend</button>`;
-        if (fids.includes(u._id)) b = `<button class="rbtn" style="background:#00a884;" onclick="openChat('${u._id}','${u.name}',false)">Message</button>`;
-        else if (sids.includes(u._id)) b = `<span style="font-size:12px;color:#8696a0;">Request Sent</span>`;
-        return `<div class="item"><div class="av">${u.name[0].toUpperCase()}</div><div style="flex:1;"><b>${u.name}</b><div style="font-size:12px;color:#8696a0;">${u.contact}</div></div>${b}</div>`;
+    async function searchU(){
+      if(!sq.value.trim())return renderList();
+      const us=await(await fetch(`/api/search?q=${encodeURIComponent(sq.value)}&currentUserId=${me._id}`)).json();
+      const fids=(me.friends||[]).map(f=>f._id),sids=(me.sentRequests||[]).map(s=>s._id||s);
+      lst.innerHTML=us.map(u=>{
+        let b=`<button class="rbtn" style="background:#0084ff;color:#fff" onclick="sendReq('${u._id}')">Add Friend</button>`;
+        if(fids.includes(u._id))b=`<button class="rbtn" style="background:#1e293b;color:#0084ff" onclick="openChat('${u._id}','${u.name}',false)">Message</button>`;
+        else if(sids.includes(u._id))b=`<span style="font-size:12px;color:#94a3b8">Sent</span>`;
+        return `<div class="item"><div class="av">${u.name[0].toUpperCase()}</div><div style="flex:1"><b>${u.name}</b><div style="font-size:12px;color:#94a3b8">${u.contact}</div></div>${b}</div>`;
       }).join('');
     }
-    async function sendReq(toId) { await fetch('/api/friend-request/send', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fromId:me._id,toId})}); await loadMe(); searchU(); }
-    async function respReq(requesterId, action) { await fetch('/api/friend-request/respond', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:me._id,requesterId,action})}); loadMe(); }
-    function openGrp() { gfl.innerHTML = (me.friends||[]).map(f=>`<div style="padding:6px 0;"><input type="checkbox" value="${f._id}" class="gc"> ${f.name}</div>`).join(''); gmod.style.display='flex'; }
-    async function mkGrp() {
-      const m = Array.from(document.querySelectorAll('.gc:checked')).map(c=>c.value);
-      if (!gn.value || !m.length) return alert('Enter group name and select friends');
-      await fetch('/api/groups/create', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:gn.value,adminId:me._id,memberIds:m})});
-      gmod.style.display='none'; loadMe();
-    }
-    async function openChat(id, name, isG) {
-      cur = { id, name, isG }; chatBox.classList.add('act'); chead.style.display='flex'; cfoot.style.display='flex';
-      ctitle.innerText = name; cav.innerText = isG ? '👥' : name[0].toUpperCase(); cbtns.style.display = isG ? 'none' : 'block';
-      cstat.innerText = isG ? 'Group Chat' : (onl.includes(id) ? 'Online' : 'Offline');
-      const ms = await (await fetch(`/api/messages?userId=${me._id}&peerId=${isG?'null':id}&groupId=${isG?id:'null'}`)).json();
-      mbox.innerHTML = ''; ms.forEach(addMsg);
-    }
-    function addMsg(m) {
-      const mine = (m.sender._id || m.sender) === me._id;
-      let h = m.isDeleted ? '<i style="color:#8696a0;">🚫 This message was deleted</i>' : '';
-      if (!m.isDeleted) {
-        if (cur && cur.isG && !mine) h += `<div style="font-size:11px;color:#53bdeb;">${m.sender.name||''}</div>`;
-        if (m.mediaType==='image') h += `<img src="${m.mediaUrl}">`;
-        if (m.mediaType==='video') h += `<video src="${m.mediaUrl}" controls></video>`;
-        if (m.mediaType==='audio') h += `<audio src="${m.mediaUrl}" controls></audio>`;
-        if (m.text) h += `<div>${m.text}</div>`;
+    async function sendReq(toId){await fetch('/api/friend-request/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fromId:me._id,toId})});await loadMe();searchU()}
+    async function respReq(requesterId,action){await fetch('/api/friend-request/respond',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:me._id,requesterId,action})});loadMe()}
+    function openGrp(){gfl.innerHTML=(me.friends||[]).map(f=>`<div style="padding:8px 0"><input type="checkbox" value="${f._id}" class="gc"> ${f.name}</div>`).join('');gmod.style.display='flex'}
+    async function mkGrp(){const m=Array.from(document.querySelectorAll('.gc:checked')).map(c=>c.value);if(!gn.value||!m.length)return alert('Enter name & select friends');await fetch('/api/groups/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:gn.value,adminId:me._id,memberIds:m})});gmod.style.display='none';loadMe()}
+    async function openChat(id,name,isG){cur={id,name,isG};chatBox.classList.add('act');chead.style.display='flex';cfoot.style.display='flex';ctitle.innerText=name;cav.innerText=isG?'👥':name[0].toUpperCase();cbtns.style.display=isG?'none':'block';cstat.innerText=isG?'Group Chat':(onl.includes(id)?'Active now':'Offline');const ms=await(await fetch(`/api/messages?userId=${me._id}&peerId=${isG?'null':id}&groupId=${isG?id:'null'}`)).json();mbox.innerHTML='';ms.forEach(addMsg)}
+    function addMsg(m){
+      const mine=(m.sender._id||m.sender)===me._id;
+      let h=m.isDeleted?'<i style="opacity:.7">🚫 Message deleted</i>':'';
+      if(!m.isDeleted){
+        if(cur&&cur.isG&&!mine)h+=`<div style="font-size:11px;font-weight:bold;color:#38bdf8;margin-bottom:2px">${m.sender.name||''}</div>`;
+        if(m.mediaType==='image')h+=`<img src="${m.mediaUrl}">`;
+        if(m.mediaType==='video')h+=`<video src="${m.mediaUrl}" controls></video>`;
+        if(m.mediaType==='audio')h+=`<audio src="${m.mediaUrl}" controls></audio>`;
+        if(m.text)h+=`<div>${m.text}</div>`;
       }
-      const r = (m.reactions||[]).map(x=>x.emoji).join('');
-      const act = !m.isDeleted ? `<span onclick="react('${m._id}','❤️')">❤️</span> <span onclick="react('${m._id}','😂')">😂</span> ${mine?`<span onclick="delM('${m._id}')">🗑️</span>`:''}` : '';
-      mbox.innerHTML += `<div class="msg ${mine?'sent':'recv'}" id="m-${m._id}">${h}<div id="r-${m._id}">${r}</div><div class="mfoot"><span>${new Date(m.createdAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span><span>${act}</span></div></div>`;
-      mbox.scrollTop = mbox.scrollHeight;
+      const r=(m.reactions||[]).map(x=>x.emoji).join('');
+      const act=!m.isDeleted?`<span style="cursor:pointer" onclick="react('${m._id}','❤️')">❤️</span> <span style="cursor:pointer" onclick="react('${m._id}','😂')">😂</span> ${mine?`<span style="cursor:pointer" onclick="delM('${m._id}')">🗑️</span>`:''}`:'';
+      mbox.innerHTML+=`<div class="msg ${mine?'sent':'recv'}" id="m-${m._id}">${h}<div id="r-${m._id}">${r}</div><div class="mfoot"><span>${new Date(m.createdAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span><span>${act}</span></div></div>`;
+      mbox.scrollTop=mbox.scrollHeight;
     }
-    function sendTxt() { if (!mi.value.trim() || !cur) return; socket.emit('send_message', {sender:me._id, receiver:cur.isG?null:cur.id, groupId:cur.isG?cur.id:null, text:mi.value}); mi.value=''; }
-    function onTyp(e) { if (e.key==='Enter') return sendTxt(); if (!cur) return; socket.emit('typing', {senderId:me._id, senderName:me.name, receiverId:cur.isG?null:cur.id, groupId:cur.isG?cur.id:null, isTyping:true}); clearTimeout(tOut); tOut=setTimeout(()=>socket.emit('typing',{senderId:me._id,receiverId:cur.isG?null:cur.id,groupId:cur.isG?cur.id:null,isTyping:false}),1500); }
-    async function upMedia() {
-      if (!mf.files[0] || !cur) return;
-      const fd = new FormData(); fd.append('file', mf.files[0]);
-      const d = await (await fetch('/api/upload', {method:'POST', body:fd})).json();
-      if (d.success) socket.emit('send_message', {sender:me._id, receiver:cur.isG?null:cur.id, groupId:cur.isG?cur.id:null, mediaUrl:d.url, mediaType:mf.files[0].type.startsWith('video')?'video':'image'});
-      mf.value='';
-    }
-    let mr, ch=[], isR=false;
-    async function recVoice() {
-      if (!isR) {
-        const s = await navigator.mediaDevices.getUserMedia({audio:true});
-        mr = new MediaRecorder(s); ch=[]; mr.ondataavailable=e=>ch.push(e.data);
-        mr.onstop = async () => {
-          const fd = new FormData(); fd.append('file', new Blob(ch,{type:'audio/webm'}), 'v.webm');
-          const d = await (await fetch('/api/upload',{method:'POST',body:fd})).json();
-          if (d.success && cur) socket.emit('send_message',{sender:me._id,receiver:cur.isG?null:cur.id,groupId:cur.isG?cur.id:null,mediaUrl:d.url,mediaType:'audio'});
-          s.getTracks().forEach(t=>t.stop());
-        };
-        mr.start(); isR=true; mic.classList.add('rec');
-      } else { mr.stop(); isR=false; mic.classList.remove('rec'); }
-    }
-    function react(messageId, emoji) { socket.emit('react_message', {messageId, userId:me._id, emoji}); }
-    async function delM(messageId) { if(confirm('Delete this message/media for everyone?')) await fetch('/api/messages/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messageId,userId:me._id})}); }
+    function sendTxt(){if(!mi.value.trim()||!cur)return;socket.emit('send_message',{sender:me._id,receiver:cur.isG?null:cur.id,groupId:cur.isG?cur.id:null,text:mi.value});mi.value=''}
+    function onTyp(e){if(e.key==='Enter')return sendTxt();if(!cur)return;socket.emit('typing',{senderId:me._id,senderName:me.name,receiverId:cur.isG?null:cur.id,groupId:cur.isG?cur.id:null,isTyping:true});clearTimeout(tOut);tOut=setTimeout(()=>socket.emit('typing',{senderId:me._id,receiverId:cur.isG?null:cur.id,groupId:cur.isG?cur.id:null,isTyping:false}),1500)}
+    async function upMedia(){if(!mf.files[0]||!cur)return;const fd=new FormData();fd.append('file',mf.files[0]);const d=await(await fetch('/api/upload',{method:'POST',body:fd})).json();if(d.success)socket.emit('send_message',{sender:me._id,receiver:cur.isG?null:cur.id,groupId:cur.isG?cur.id:null,mediaUrl:d.url,mediaType:mf.files[0].type.startsWith('video')?'video':'image'});mf.value=''}
+    let mr,ch=[],isR=false;
 
-    socket.on('online_users', ids => { onl = ids; if(!sq.value) renderList(); });
-    socket.on('request_update', loadMe);
-    socket.on('force_logout', () => { localStorage.removeItem('hr_u'); location.reload(); });
-    socket.on('receive_message', m => { if (cur && ((cur.isG && m.groupId===cur.id) || (!cur.isG && !m.groupId && ((m.sender._id||m.sender)===cur.id || m.receiver===cur.id)))) addMsg(m); });
-    socket.on('user_typing', d => { if (cur && (cur.id===d.groupId || cur.id===d.senderId)) typ.innerText = d.isTyping ? (d.senderName+' is typing...') : ''; });
-
-    socket.on('message_reacted', d => { const el=document.getElementById('r-'+d.messageId); if(el) el.innerText=d.reactions.map(x=>x.emoji).join(''); });
-    socket.on('message_deleted', d => { const el=document.getElementById('m-'+d.messageId); if(el) el.innerHTML='<i style="color:#8696a0;">🚫 This message was deleted</i>'; });
-
-    let pc, ls, inc, cPeer;
-    async function call(type) {
-      if (!cur || cur.isG) return;
-      cPeer = cur.id; callUI.style.display='flex'; cname.innerText=cur.name; cst.innerText='Calling...'; ansBtn.style.display='none';
-      ls = await navigator.mediaDevices.getUserMedia({video:type==='video', audio:true}); lv.srcObject=ls;
-      pc = new RTCPeerConnection({iceServers:[{urls:'stun:https://google.com'}]});
-      ls.getTracks().forEach(t=>pc.addTrack(t,ls));
-      pc.ontrack = e => rv.srcObject = e.streams[0];
-      pc.onicecandidate = e => { if(e.candidate) socket.emit('ice_candidate',{to:cPeer,candidate:e.candidate}); };
-      const off = await pc.createOffer(); await pc.setLocalDescription(off);
-      socket.emit('call_user', {userToCall:cPeer, signalData:off, from:me._id, name:me.name, callType:type});
-    }
-    socket.on('incoming_call', d => { inc=d; cPeer=d.from; callUI.style.display='flex'; cname.innerText=d.name; cst.innerText='Incoming '+d.callType+' call...'; ansBtn.style.display='inline-block'; });
-    async function ansCall() {
-      ansBtn.style.display='none'; cst.innerText='Connected';
-      ls = await navigator.mediaDevices.getUserMedia({video:inc.callType==='video', audio:true}); lv.srcObject=ls;
-      pc = new RTCPeerConnection({iceServers:[{urls:'stun:https://google.com'}]});
-      ls.getTracks().forEach(t=>pc.addTrack(t,ls));
-      pc.ontrack = e => rv.srcObject = e.streams[0];
-      pc.onicecandidate = e => { if(e.candidate) socket.emit('ice_candidate',{to:cPeer,candidate:e.candidate}); };
-      await pc.setRemoteDescription(new RTCSessionDescription(inc.signal));
-      const ans = await pc.createAnswer(); await pc.setLocalDescription(ans);
-      socket.emit('answer_call', {to:cPeer, signal:ans});
-    }
-    socket.on('call_accepted', async s => { cst.innerText='Connected'; await pc.setRemoteDescription(new RTCSessionDescription(s)); });
-    socket.on('ice_candidate', async c => { if(pc) await pc.addIceCandidate(new RTCIceCandidate(c)); });
-    function endCall() { if(cPeer) socket.emit('end_call',{to:cPeer}); cleanCall(); }
-    socket.on('call_ended', cleanCall);
-    function cleanCall() { if(pc){pc.close();pc=null;} if(ls){ls.getTracks().forEach(t=>t.stop());ls=null;} callUI.style.display='none'; cPeer=null; }
+    async function recVoice(){if(!isR){const s=await navigator.mediaDevices.getUserMedia({audio:true});mr=new MediaRecorder(s);ch=[];mr.ondataavailable=e=>ch.push(e.data);mr.onstop=async()=>{const fd=new FormData();fd.append('file',new Blob(ch,{type:'audio/webm'}),'v.webm');const d=await(await fetch('/api/upload',{method:'POST',body:fd})).json();if(d.success&&cur)socket.emit('send_message',{sender:me._id,receiver:cur.isG?null:cur.id,groupId:cur.isG?cur.id:null,mediaUrl:d.url,mediaType:'audio'});s.getTracks().forEach(t=>t.stop())};mr.start();isR=true;mic.classList.add('rec')}else{mr.stop();isR=false;mic.classList.remove('rec')}}
+    function react(messageId,emoji){socket.emit('react_message',{messageId,userId:me._id,emoji})}
+    async function delM(messageId){if(confirm('Delete for everyone?'))await fetch('/api/messages/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messageId,userId:me._id})})}
+    socket.on('online_users',ids=>{onl=ids;if(!sq.value)renderList()});
+    socket.on('request_update',loadMe);
+    socket.on('force_logout',()=>{localStorage.removeItem('hr_u');location.reload()});
+    socket.on('receive_message',m=>{if(cur&&((cur.isG&&m.groupId===cur.id)||(!cur.isG&&!m.groupId&&((m.sender._id||m.sender)===cur.id||m.receiver===cur.id))))addMsg(m)});
+    socket.on('user_typing',d=>{if(cur&&(cur.id===d.groupId||cur.id===d.senderId))typ.innerText=d.isTyping?(d.senderName+' is typing...'):''});
+    socket.on('message_reacted',d=>{const el=document.getElementById('r-'+d.messageId);if(el)el.innerText=d.reactions.map(x=>x.emoji).join('')});
+    socket.on('message_deleted',d=>{const el=document.getElementById('m-'+d.messageId);if(el)el.innerHTML='<i style="opacity:.7">🚫 Message deleted</i>'});
+    let pc,ls,inc,cPeer;
+    async function call(type){if(!cur||cur.isG)return;cPeer=cur.id;callUI.style.display='flex';cname.innerText=cur.name;cst.innerText='Calling...';ansBtn.style.display='none';ls=await navigator.mediaDevices.getUserMedia({video:type==='video',audio:true});lv.srcObject=ls;pc=new RTCPeerConnection({iceServers:[{urls:'stun:https://google.com'}]});ls.getTracks().forEach(t=>pc.addTrack(t,ls));pc.ontrack=e=>rv.srcObject=e.streams[0];pc.onicecandidate=e=>{if(e.candidate)socket.emit('ice_candidate',{to:cPeer,candidate:e.candidate})};const off=await pc.createOffer();await pc.setLocalDescription(off);socket.emit('call_user',{userToCall:cPeer,signalData:off,from:me._id,name:me.name,callType:type})}
+    socket.on('incoming_call',d=>{inc=d;cPeer=d.from;callUI.style.display='flex';cname.innerText=d.name;cst.innerText='Incoming '+d.callType+' call...';ansBtn.style.display='inline-block'});
+    async function ansCall(){ansBtn.style.display='none';cst.innerText='Connected';ls=await navigator.mediaDevices.getUserMedia({video:inc.callType==='video',audio:true});lv.srcObject=ls;pc=new RTCPeerConnection({iceServers:[{urls:'stun:https://google.com'}]});ls.getTracks().forEach(t=>pc.addTrack(t,ls));pc.ontrack=e=>rv.srcObject=e.streams[0];pc.onicecandidate=e=>{if(e.candidate)socket.emit('ice_candidate',{to:cPeer,candidate:e.candidate})};await pc.setRemoteDescription(new RTCSessionDescription(inc.signal));const ans=await pc.createAnswer();await pc.setLocalDescription(ans);socket.emit('answer_call',{to:cPeer,signal:ans})}
+    socket.on('call_accepted',async s=>{cst.innerText='Connected';await pc.setRemoteDescription(new RTCSessionDescription(s))});
+    socket.on('ice_candidate',async c=>{if(pc)await pc.addIceCandidate(new RTCIceCandidate(c))});
+    function endCall(){if(cPeer)socket.emit('end_call',{to:cPeer});cleanCall()}
+    socket.on('call_ended',cleanCall);
+    function cleanCall(){if(pc){pc.close();pc=null}if(ls){ls.getTracks().forEach(t=>t.stop());ls=null}callUI.style.display='none';cPeer=null}
   </script>
 </body>
 </html>

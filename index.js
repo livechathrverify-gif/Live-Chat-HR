@@ -73,6 +73,7 @@ io.on("connection", (socket) => {
     delete otps[d.id];
     users[d.id] = { id: d.id, name: d.name, pass: d.pass, bio: "Hey there! I am using Live Chat HR.", dp: "" };
     fs.writeFileSync("users.json", JSON.stringify(users, null, 2));
+    io.emit("users updated");
     cb({ ok: true, user: users[d.id] });
   });
 
@@ -82,26 +83,34 @@ io.on("connection", (socket) => {
     cb({ ok: true, user: u });
   });
 
+  socket.on("get users", (cb) => {
+    const list = Object.values(users).map(u => ({ id: u.id, name: u.name, bio: u.bio, dp: u.dp || "" }));
+    cb(list);
+  });
+
   socket.on("save profile", (d, cb) => {
     if (users[d.id]) {
       users[d.id].name = d.name;
       users[d.id].bio = d.bio;
       if (d.dp !== undefined) users[d.id].dp = d.dp;
       fs.writeFileSync("users.json", JSON.stringify(users, null, 2));
+      io.emit("users updated");
       cb({ ok: true, user: users[d.id] });
     }
   });
 
-  socket.on("get history", () => {
-    socket.emit("load history", history);
+  socket.on("get room history", (room) => {
+    const roomMsgs = history.filter(m => (m.room || "public") === room);
+    socket.emit("load history", roomMsgs);
   });
 
   socket.on("chat message", (data) => {
     if (users[data.userId] && users[data.userId].dp) {
       data.dp = users[data.userId].dp;
     }
+    data.room = data.room || "public";
     history.push(data);
-    if (history.length > 200) history.shift();
+    if (history.length > 500) history.shift();
     fs.writeFileSync("messages.json", JSON.stringify(history));
     io.emit("chat message", data);
   });

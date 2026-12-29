@@ -13,15 +13,27 @@
   .btn { width: 100%; padding: 12px; background: #0084ff; color: #fff; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 8px; }
   .btn-sec { background: #e4e6eb; color: #050505; }
   .link { color: #0084ff; cursor: pointer; display: inline-block; margin-top: 12px; font-size: 14px; }
-  #chat-screen { display: none; flex-direction: column; height: 100dvh; background: #fff; }
+  
+  .screen { display: none; flex-direction: column; height: 100dvh; background: #fff; }
   .header { background: #fff; padding: 10px 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e5e5e5; flex-shrink: 0; }
-  .user-info { display: flex; align-items: center; gap: 10px; cursor: pointer; }
-  .avatar { width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(45deg, #0084ff, #00c6ff); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px; position: relative; flex-shrink: 0; }
+  .user-info { display: flex; align-items: center; gap: 10px; }
+  .avatar { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(45deg, #0084ff, #00c6ff); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 18px; position: relative; flex-shrink: 0; }
   .avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
   .online-dot { width: 11px; height: 11px; background: #31a24c; border-radius: 50%; border: 2px solid #fff; position: absolute; bottom: 0; right: 0; }
-  .header-title { font-weight: bold; font-size: 16px; color: #050505; }
+  .header-title { font-weight: bold; font-size: 17px; color: #050505; }
   .header-sub { font-size: 12px; color: #31a24c; }
   .nav-btns button { background: #f0f2f5; border: none; padding: 7px 12px; border-radius: 18px; font-weight: 600; font-size: 13px; cursor: pointer; margin-left: 5px; }
+  .back-btn { background: none; border: none; font-size: 22px; color: #0084ff; font-weight: bold; cursor: pointer; padding-right: 6px; }
+
+  /* Inbox User List */
+  #user-list { flex: 1; overflow-y: auto; padding: 10px; list-style: none; }
+  .chat-item { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; cursor: pointer; transition: background 0.15s; }
+  .chat-item:hover, .chat-item:active { background: #f0f2f5; }
+  .chat-item-info { flex: 1; overflow: hidden; }
+  .chat-item-name { font-weight: bold; font-size: 16px; color: #050505; }
+  .chat-item-bio { font-size: 13px; color: #65676b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+
+  /* Messages Area */
   #m { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 12px; background: #fff; list-style: none; }
   .msg-row { display: flex; align-items: flex-end; gap: 8px; max-width: 82%; }
   .msg-row.me { align-self: flex-end; flex-direction: row-reverse; }
@@ -42,6 +54,7 @@
 </style>
 </head>
 <body>
+  <!-- Auth Screen -->
   <div id="auth-screen" class="card">
     <h2 id="auth-title">Live Chat HR</h2>
     <input id="name" type="text" placeholder="Full Name" style="display:none;">
@@ -52,6 +65,7 @@
     <span id="toggle-auth" class="link" onclick="toggleMode()">Create New Account</span>
   </div>
 
+  <!-- Profile Screen -->
   <div id="profile-screen" class="card" style="display:none;">
     <div id="prof-avatar" class="avatar" style="width:85px;height:85px;font-size:32px;margin:0 auto 10px;">U</div>
     <label for="dp-input" class="dp-upload-label">📷 Change Profile Photo</label>
@@ -60,21 +74,37 @@
     <input id="prof-name" type="text" placeholder="Your Name">
     <textarea id="prof-bio" rows="2" placeholder="Write a short bio..."></textarea>
     <button class="btn" onclick="saveProfile()">Save Profile</button>
-    <button class="btn btn-sec" onclick="showChat()">Back to Chat</button>
+    <button class="btn btn-sec" onclick="showInbox()">Back to Chats</button>
   </div>
 
-  <div id="chat-screen">
+  <!-- Inbox List Screen -->
+  <div id="inbox-screen" class="screen">
     <div class="header">
-      <div class="user-info" onclick="openProfile()">
+      <div class="user-info" onclick="openProfile()" style="cursor:pointer;">
         <div class="avatar" id="my-avatar">U<div class="online-dot"></div></div>
         <div>
-          <div class="header-title" id="my-name">Live Chat HR</div>
-          <div class="header-sub">Active now</div>
+          <div class="header-title">Chats</div>
+          <div class="header-sub" id="my-name">Active</div>
         </div>
       </div>
       <div class="nav-btns">
         <button onclick="openProfile()">Profile</button>
         <button onclick="logout()" style="color:#e41e3f;">Logout</button>
+      </div>
+    </div>
+    <ul id="user-list"></ul>
+  </div>
+
+  <!-- Chat Room Screen -->
+  <div id="chat-screen" class="screen">
+    <div class="header">
+      <div class="user-info">
+        <button class="back-btn" onclick="showInbox()">←</button>
+        <div class="avatar" id="room-avatar">G<div class="online-dot"></div></div>
+        <div>
+          <div class="header-title" id="room-name">Chat</div>
+          <div class="header-sub">Active now</div>
+        </div>
       </div>
     </div>
     <ul id="m"></ul>
@@ -90,8 +120,9 @@
   let isSignup = false;
   let otpSent = false;
   let tempDp = undefined;
+  let currentRoom = "public";
 
-  if (cur) showChat();
+  if (cur) showInbox();
 
   function toggleMode() {
     isSignup = !isSignup;
@@ -115,7 +146,7 @@
         if (!r.ok) return alert(r.msg);
         cur = r.user;
         localStorage.setItem("hr_u", JSON.stringify(cur));
-        showChat();
+        showInbox();
       });
     } else if (!otpSent) {
       if (!id || !pass || !name) return alert("Fill all fields");
@@ -134,23 +165,73 @@
         if (!r.ok) return alert(r.msg);
         cur = r.user;
         localStorage.setItem("hr_u", JSON.stringify(cur));
-        showChat();
+        showInbox();
       });
     }
   }
 
-  function showChat() {
+  function showInbox() {
+    currentRoom = null;
     document.getElementById("auth-screen").style.display = "none";
     document.getElementById("profile-screen").style.display = "none";
-    document.getElementById("chat-screen").style.display = "flex";
+    document.getElementById("chat-screen").style.display = "none";
+    document.getElementById("inbox-screen").style.display = "flex";
+    
     document.getElementById("my-name").innerText = cur.name;
     const av = document.getElementById("my-avatar");
     av.innerHTML = cur.dp ? `<img src="${cur.dp}"><div class="online-dot"></div>` : `${cur.name.charAt(0).toUpperCase()}<div class="online-dot"></div>`;
-    s.emit("get history");
+    loadUserList();
+  }
+
+  function loadUserList() {
+    s.emit("get users", (list) => {
+      const ul = document.getElementById("user-list");
+      ul.innerHTML = `
+        <li class="chat-item" onclick="openChat('public', 'Public Group', '')">
+          <div class="avatar" style="background:linear-gradient(45deg,#31a24c,#00c6ff);">🌐</div>
+          <div class="chat-item-info">
+            <div class="chat-item-name">Public Group Chat</div>
+            <div class="chat-item-bio">সবার সাথে একসাথে কথা বলুন</div>
+          </div>
+        </li>
+      `;
+      list.forEach(u => {
+        if (u.id === cur.id) return;
+        const roomId = [cur.id, u.id].sort().join("_");
+        const avHtml = u.dp ? `<img src="${u.dp}">` : u.name.charAt(0).toUpperCase();
+        const li = document.createElement("li");
+        li.className = "chat-item";
+        li.onclick = () => openChat(roomId, u.name, u.dp);
+        li.innerHTML = `
+          <div class="avatar">${avHtml}<div class="online-dot"></div></div>
+          <div class="chat-item-info">
+            <div class="chat-item-name">${u.name}</div>
+            <div class="chat-item-bio">${u.bio || "Tap to message"}</div>
+          </div>
+        `;
+        ul.appendChild(li);
+      });
+    });
+  }
+
+  function openChat(roomId, title, dp) {
+    currentRoom = roomId;
+    document.getElementById("inbox-screen").style.display = "none";
+    document.getElementById("chat-screen").style.display = "flex";
+    document.getElementById("room-name").innerText = title;
+    const rav = document.getElementById("room-avatar");
+    if (roomId === "public") {
+      rav.innerHTML = `🌐`;
+    } else {
+      rav.innerHTML = dp ? `<img src="${dp}"><div class="online-dot"></div>` : `${title.charAt(0).toUpperCase()}<div class="online-dot"></div>`;
+    }
+    document.getElementById("m").innerHTML = "";
+    s.emit("get room history", roomId);
   }
 
   function openProfile() {
     tempDp = undefined;
+    document.getElementById("inbox-screen").style.display = "none";
     document.getElementById("chat-screen").style.display = "none";
     document.getElementById("profile-screen").style.display = "block";
     const pav = document.getElementById("prof-avatar");
@@ -191,7 +272,7 @@
         cur = r.user;
         localStorage.setItem("hr_u", JSON.stringify(cur));
         alert("Profile Updated!");
-        showChat();
+        showInbox();
       }
     });
   }
@@ -208,7 +289,7 @@
     const initial = d.user ? d.user.charAt(0).toUpperCase() : "?";
     const avContent = d.dp ? `<img src="${d.dp}">` : initial;
     const avatarHtml = isMe ? "" : `<div class="msg-avatar">${avContent}</div>`;
-    const nameHtml = isMe ? "" : `<div class="sender-name">${d.user}</div>`;
+    const nameHtml = (isMe || currentRoom !== "public") ? "" : `<div class="sender-name">${d.user}</div>`;
 
     li.innerHTML = `${avatarHtml}<div class="msg-content">${nameHtml}<div class="bubble">${d.text}</div><div class="msg-time">${d.time || ""}</div></div>`;
     const m = document.getElementById("m");
@@ -226,7 +307,7 @@
   document.getElementById("f").onsubmit = (e) => {
     e.preventDefault();
     const i = document.getElementById("i");
-    if (i.value.trim()) {
+    if (i.value.trim() && currentRoom) {
       const now = new Date();
       const fullDateTime = now.toLocaleString("bn-BD", {
         month: "long",
@@ -236,6 +317,7 @@
         minute: "2-digit"
       });
       s.emit("chat message", {
+        room: currentRoom,
         userId: cur.id,
         user: cur.name,
         dp: cur.dp || "",
@@ -251,7 +333,13 @@
     h.forEach(add);
   });
 
-  s.on("chat message", add);
+  s.on("chat message", (data) => {
+    if ((data.room || "public") === currentRoom) add(data);
+  });
+
+  s.on("users updated", () => {
+    if (document.getElementById("inbox-screen").style.display === "flex") loadUserList();
+  });
 </script>
 </body>
 </html>

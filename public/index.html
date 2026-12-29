@@ -5,197 +5,175 @@
   <title>Live Chat HR</title>
   <script src="/socket.io/socket.io.js"></script>
   <style>
-    *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-    body{background:#0b0f19;color:#f1f5f9;height:100vh;overflow:hidden}
-    #auth{display:flex;justify-content:center;align-items:center;height:100vh;padding:20px;background:radial-gradient(circle at top,#172554,#0b0f19)}
-    .box{background:#131b2e;padding:28px;border-radius:18px;width:100%;max-width:380px;border:1px solid #1e293b;box-shadow:0 12px 30px rgba(0,0,0,0.5)}
-    .logo{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#0084ff,#00c6ff);color:#fff;font-size:26px;display:flex;justify-content:center;align-items:center;margin:0 auto 10px}
-    .box h1{text-align:center;color:#0084ff;font-size:24px;margin-bottom:6px}
-    .box p.sub{text-align:center;color:#94a3b8;font-size:13px;margin-bottom:18px}
-    .box input,.box select{width:100%;padding:12px 14px;margin-bottom:12px;border-radius:10px;border:1px solid #26334d;background:#0b0f19;color:#fff;font-size:15px;outline:none}
-    .btn{width:100%;padding:12px;border:none;border-radius:10px;background:#0084ff;color:#fff;font-weight:bold;font-size:16px;cursor:pointer}
+    :root{--bg:#0b141a;--card:#1f2c34;--border:#2a3942;--text:#e9edef;--sub:#8696a0;--accent:#00a884;--sent:#005c4b;--recv:#202c33}
+    body.theme-blue{--bg:#0b0f19;--card:#131b2e;--border:#1e293b;--text:#f1f5f9;--sub:#94a3b8;--accent:#0084ff;--sent:#0084ff;--recv:#1e293b}
+    body.theme-light{--bg:#efeae2;--card:#ffffff;--border:#dddfe2;--text:#111b21;--sub:#667781;--accent:#00a884;--sent:#d9fdd3;--recv:#ffffff}
+    body.theme-purple{--bg:#12091c;--card:#1e102e;--border:#321b4d;--text:#f3e8ff;--sub:#a78bfa;--accent:#9333ea;--sent:#6b21a8;--recv:#2b1742}
+    *{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif}
+    body{background:var(--bg);color:var(--text);height:100vh;overflow:hidden}
+    .ptr-spinner{position:fixed;top:-50px;left:50%;transform:translateX(-50%);width:38px;height:38px;border-radius:50%;background:var(--card);border:1px solid var(--border);box-shadow:0 4px 12px rgba(0,0,0,0.4);display:flex;align-items:center;justify-content:center;z-index:2000;transition:top 0.2s ease}
+    .ptr-circle{width:20px;height:20px;border:3px solid var(--accent);border-top-color:transparent;border-radius:50%}
+    .ptr-spin{animation:spin 0.7s linear infinite}@keyframes spin{100%{transform:rotate(360deg)}}
+    #auth{display:flex;justify-content:center;align-items:center;height:100vh;padding:20px}
+    .box{background:var(--card);padding:26px;border-radius:18px;width:100%;max-width:380px;border:1px solid var(--border);box-shadow:0 12px 30px rgba(0,0,0,0.4)}
+    .logo{width:54px;height:54px;border-radius:50%;background:var(--accent);color:#fff;font-size:24px;display:flex;justify-content:center;align-items:center;margin:0 auto 10px}
+    .box h1{text-align:center;color:var(--accent);font-size:24px;margin-bottom:6px}
+    .box p.sub{text-align:center;color:var(--sub);font-size:13px;margin-bottom:16px}
+    .pw-wrap{position:relative;margin-bottom:12px}.pw-wrap input{margin-bottom:0;padding-right:42px}
+    .eye{position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:16px}
+    .box input,.box select{width:100%;padding:12px 14px;margin-bottom:12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:14px;outline:none}
+    .btn{width:100%;padding:12px;border:none;border-radius:10px;background:var(--accent);color:#fff;font-weight:bold;font-size:15px;cursor:pointer}
     #app{display:none;height:100vh;width:100vw}
-    .side{width:100%;max-width:360px;background:#131b2e;border-right:1px solid #1e293b;display:flex;flex-direction:column}
-    .chat{flex:1;display:flex;flex-direction:column;background:#0b0f19}
-    .top{padding:12px 16px;background:#131b2e;border-bottom:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center}
-    .top h2{font-size:20px;font-weight:800;color:#0084ff}
-    .top button{background:#1e293b;border:none;color:#f1f5f9;width:36px;height:36px;border-radius:50%;font-size:16px;margin-left:6px;cursor:pointer}
-    .sbar{padding:10px 14px}
-    .sbar input{width:100%;padding:10px 16px;border-radius:20px;border:1px solid #1e293b;background:#0b0f19;color:#fff;font-size:14px;outline:none}
-    .tabs{display:flex;padding:0 14px 8px;gap:8px;border-bottom:1px solid #1e293b}
-    .tab{flex:1;padding:8px;text-align:center;border-radius:18px;font-size:14px;font-weight:600;color:#94a3b8;cursor:pointer;background:#0b0f19}
-    .tab.act{background:#0084ff;color:#fff}
+    .side{width:100%;max-width:360px;background:var(--card);border-right:1px solid var(--border);display:flex;flex-direction:column}
+    .chat{flex:1;display:flex;flex-direction:column;background:var(--bg);position:relative}
+    .top{padding:12px 16px;background:var(--card);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+    .top h2{font-size:20px;font-weight:800;color:var(--accent)}
+    .top button{background:var(--bg);border:1px solid var(--border);color:var(--text);width:36px;height:36px;border-radius:50%;font-size:15px;margin-left:6px;cursor:pointer}
+    .sbar{padding:10px 14px}.sbar input{width:100%;padding:10px 16px;border-radius:20px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:14px;outline:none}
+    .tabs{display:flex;padding:0 14px 8px;gap:8px;border-bottom:1px solid var(--border)}
+    .tab{flex:1;padding:8px;text-align:center;border-radius:18px;font-size:13px;font-weight:600;color:var(--sub);cursor:pointer;background:var(--bg)}
+    .tab.act{background:var(--accent);color:#fff}
     .badge{background:#ef4444;color:#fff;padding:2px 6px;border-radius:10px;font-size:11px}
     .list{flex:1;overflow-y:auto;padding:6px}
-    .item{display:flex;align-items:center;padding:10px;border-radius:12px;cursor:pointer}
-    .item:hover{background:#1e293b}
-    .av{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#0084ff,#00c6ff);color:#fff;display:flex;justify-content:center;align-items:center;font-weight:bold;font-size:18px;margin-right:12px;position:relative;flex-shrink:0}
-    .dot{width:12px;height:12px;background:#22c55e;border-radius:50%;position:absolute;bottom:0;right:0;border:2px solid #131b2e}
+    .item{display:flex;align-items:center;padding:10px;border-radius:12px;cursor:pointer}.item:hover{background:var(--bg)}
+    .av{width:46px;height:46px;border-radius:50%;background:var(--accent);color:#fff;display:flex;justify-content:center;align-items:center;font-weight:bold;font-size:18px;margin-right:12px;position:relative;flex-shrink:0;overflow:hidden}
+    .av img{width:100%;height:100%;object-fit:cover}
+    .dot{width:12px;height:12px;background:#22c55e;border-radius:50%;position:absolute;bottom:0;right:0;border:2px solid var(--card)}
     .rbtn{padding:7px 12px;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;margin-left:4px}
-    .msgs{flex:1;padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
-    .msg{max-width:75%;padding:10px 14px;border-radius:18px;font-size:15px;word-wrap:break-word;line-height:1.4}
-    .sent{align-self:flex-end;background:#0084ff;color:#fff;border-bottom-right-radius:4px}
-    .recv{align-self:flex-start;background:#1e293b;color:#f1f5f9;border-bottom-left-radius:4px}
-    .msg img,.msg video{max-width:100%;border-radius:12px;margin-top:4px;max-height:240px}
+    .msgs{flex:1;padding:14px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+    .msg{max-width:78%;padding:9px 13px;border-radius:14px;font-size:15px;word-wrap:break-word;line-height:1.4}
+    .sent{align-self:flex-end;background:var(--sent);border-bottom-right-radius:3px}
+    .recv{align-self:flex-start;background:var(--recv);border-bottom-left-radius:3px}
+    .msg img,.msg video{max-width:100%;border-radius:10px;margin-top:4px;max-height:240px}
     .msg audio{max-width:210px;height:36px;margin-top:4px}
     .mfoot{display:flex;justify-content:space-between;font-size:10px;opacity:0.75;margin-top:4px;gap:8px}
-    .ibar{padding:10px 12px;border-top:1px solid #1e293b;display:flex;align-items:center;gap:8px;background:#131b2e}
-    .ibar input[type=text]{flex:1;padding:10px 16px;border-radius:20px;border:1px solid #26334d;background:#0b0f19;color:#fff;font-size:15px;outline:none}
-    .ibtn{background:none;border:none;color:#0084ff;font-size:22px;cursor:pointer}
-    .rec{color:#ef4444!important;animation:pulse 1s infinite}@keyframes pulse{50%{transform:scale(1.2)}}
-    .sbtn{background:#0084ff;border:none;color:#fff;width:38px;height:38px;border-radius:50%;font-size:16px;cursor:pointer}
-    .cbtn{background:#1e293b!important;color:#0084ff!important}
+    .wa-bottom{padding:8px 10px;background:var(--bg);display:flex;align-items:center;gap:8px}
+    .wa-pill{flex:1;display:flex;align-items:center;background:var(--card);border-radius:26px;padding:6px 12px;gap:8px;border:1px solid var(--border)}
+    .wa-pill input{flex:1;border:none;background:transparent;color:var(--text);font-size:16px;outline:none;padding:4px 0}
+    .wa-icon{background:none;border:none;color:var(--sub);font-size:21px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:2px}
+    .wa-mic-btn{width:46px;height:46px;border-radius:50%;border:none;background:#00a884;color:#111b21;font-size:21px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+    .rec-bar{display:none;flex:1;align-items:center;justify-content:space-between;background:var(--card);padding:8px 14px;border-radius:26px;border:1px solid #ef4444}
+    .att-drawer{display:none;background:#111b21;border-top-left-radius:20px;border-top-right-radius:20px;padding:12px 16px 22px;border-top:1px solid #2a3942}
+    .drawer-handle{width:38px;height:4px;background:#3b4a54;border-radius:4px;margin:0 auto 16px}
+    .att-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 8px;text-align:center}
+    .att-item{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer}
+    .att-circle{width:58px;height:44px;border-radius:22px;border:1px solid #2a3942;background:#182229;display:flex;align-items:center;justify-content:center;font-size:22px}
+    .att-label{font-size:12px;color:#cbd5e1;font-weight:500}
+    .emoji-box{display:none;background:var(--card);padding:10px;border-top:1px solid var(--border);flex-wrap:wrap;gap:10px;font-size:22px;justify-content:center}
+    .emoji-box span{cursor:pointer}
+    .special-card{background:rgba(0,0,0,0.2);padding:10px;border-radius:10px;margin-top:4px;border-left:3px solid var(--accent)}
+    .poll-opt{background:rgba(255,255,255,0.08);padding:7px 10px;border-radius:8px;margin-top:6px;cursor:pointer;display:flex;justify-content:space-between;font-size:13px}
     .modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);justify-content:center;align-items:center;z-index:999;padding:16px;overflow-y:auto}
-    #callUI{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:#0b0f19;color:#fff;z-index:1000;flex-direction:column;justify-content:space-between;align-items:center;padding:30px 20px}
-    #rv{width:100%;max-width:500px;height:65vh;object-fit:cover;border-radius:16px;background:#131b2e}
-    #lv{width:100px;height:140px;object-fit:cover;border-radius:12px;position:absolute;bottom:110px;right:24px;border:2px solid #0084ff}
+    .lbl{font-size:11px;color:var(--sub);margin-bottom:3px;display:block}
     @media(max-width:768px){.side{max-width:100%}.chat{display:none;position:fixed;top:0;left:0;width:100%;height:100%;z-index:50}.chat.act{display:flex}}
   </style>
 </head>
 <body>
+  <div class="ptr-spinner" id="ptrBox"><div class="ptr-circle" id="ptrCir"></div></div>
   <div id="auth">
     <div class="box">
-      <div class="logo">💬</div>
-      <h1>Live Chat HR</h1>
-      <p class="sub">Enter Name & Email/Phone (No password required)</p>
-      <input type="text" id="rn" placeholder="Full Name">
-      <input type="text" id="ac" placeholder="Email or Phone Number">
-      <input type="password" id="apw" placeholder="Password (Optional / If set)">
-      <button class="btn" onclick="auth()">Continue to Chat</button>
-      <p style="text-align:center;margin-top:14px;color:#0084ff;cursor:pointer;font-size:13px" onclick="fmod.style.display='flex'">Forgot Password?</p>
+      <div class="logo">💬</div><h1>Live Chat HR</h1><p class="sub">Verify Email to Sign Up or Login</p>
+      <div id="otp1"><input type="email" id="aemail" placeholder="Enter your Email Address"><button class="btn" id="sendOtpBtn" onclick="sendOtp()">Send Verification Code</button><p style="text-align:center;margin-top:14px;color:var(--accent);cursor:pointer;font-size:13px" onclick="otp1.style.display='none';passBox.style.display='block'">Login with Password instead</p></div>
+      <div id="otp2" style="display:none"><div id="newFields"><input type="text" id="aname" placeholder="Your Full Name"><div class="pw-wrap"><input type="password" id="anewpw" placeholder="Set Password (Min 8 chars, optional)"><span class="eye" onclick="togEye('anewpw')">👁️</span></div></div><input type="text" id="acode" placeholder="6-Digit Code from Email" maxlength="6" style="text-align:center;letter-spacing:4px;font-size:18px;font-weight:bold"><button class="btn" onclick="verifyOtp()">Verify & Enter Chat</button><p style="text-align:center;margin-top:12px;color:var(--sub);cursor:pointer;font-size:13px" onclick="otp2.style.display='none';otp1.style.display='block'">Change Email</p></div>
+      <div id="passBox" style="display:none"><input type="text" id="pcontact" placeholder="Email or Phone Number"><div class="pw-wrap"><input type="password" id="ppw" placeholder="Password"><span class="eye" onclick="togEye('ppw')">👁️</span></div><button class="btn" onclick="loginPass()">Login</button><p style="text-align:center;margin-top:14px;color:var(--accent);cursor:pointer;font-size:13px" onclick="passBox.style.display='none';otp1.style.display='block'">Sign Up / Login via Email Code</p></div>
     </div>
   </div>
   <div id="app">
     <div class="side">
-      <div class="top"><h2>Live Chat HR</h2><div><button title="My Profile & Settings" onclick="openProf()">⚙️</button><button title="New Group" onclick="openGrp()">👥</button><button title="Logout" onclick="localStorage.removeItem('hr_u');location.reload()">🚪</button></div></div>
+      <div class="top"><h2>Live Chat HR</h2><div><button title="Profile & Theme" onclick="openProf()">⚙️</button><button title="New Group" onclick="openGrp()">👥</button><button title="Logout" onclick="localStorage.removeItem('hr_u');location.reload()">🚪</button></div></div>
+      <div id="annBar" style="display:none;background:#f59e0b;color:#000;padding:6px 12px;font-size:12px;font-weight:bold;text-align:center"></div>
       <div class="sbar"><input type="text" id="sq" placeholder="🔍 Search Name, Email, or Phone..." onkeyup="searchU()"></div>
       <div class="tabs"><div class="tab act" id="tc" onclick="swTab('c')">Chats</div><div class="tab" id="tr" onclick="swTab('r')">Requests <span class="badge" id="rb" style="display:none">0</span></div></div>
       <div class="list" id="lst"></div>
     </div>
     <div class="chat" id="chatBox">
-      <div class="top" id="chead" style="display:none">
-        <div style="display:flex;align-items:center">
-          <button style="margin:0 10px 0 0;background:none;font-size:20px" onclick="chatBox.classList.remove('act');cur=null">←</button>
-          <div class="av" id="cav" style="width:40px;height:40px;font-size:16px">U</div>
-          <div><div id="ctitle" style="font-weight:700;font-size:16px">Name</div><div id="cstat" style="font-size:12px;color:#94a3b8">Offline</div></div>
+      <div class="top" id="chead" style="display:none"><div style="display:flex;align-items:center"><button style="margin:0 10px 0 0;background:none;border:none;font-size:20px" onclick="chatBox.classList.remove('act');cur=null">←</button><div class="av" id="cav" style="width:40px;height:40px;font-size:16px">U</div><div><div id="ctitle" style="font-weight:700;font-size:16px">Name</div><div id="cstat" style="font-size:12px;color:var(--sub)">Offline</div></div></div></div>
+      <div class="msgs" id="mbox"><p id="emptyTxt" style="margin:auto;color:var(--sub)">Select a chat or search to add friends</p></div>
+      <div id="typ" style="padding:2px 16px;font-size:12px;color:var(--accent);height:20px"></div>
+      <div class="emoji-box" id="emojiBox"><span onclick="addEmo('😀')">😀</span><span onclick="addEmo('😂')">😂</span><span onclick="addEmo('😍')">😍</span><span onclick="addEmo('🥺')">🥺</span><span onclick="addEmo('😭')">😭</span><span onclick="addEmo('❤️')">❤️</span><span onclick="addEmo('🔥')">🔥</span><span onclick="addEmo('👍')">👍</span><span onclick="addEmo('🙏')">🙏</span><span onclick="addEmo('🎉')">🎉</span><span onclick="addEmo('😎')">😎</span><span onclick="addEmo('🤝')">🤝</span></div>
+      <div id="cfoot" style="display:none;flex-direction:column">
+        <div class="wa-bottom">
+          <div class="wa-pill" id="normalBar"><button class="wa-icon" onclick="togEmoji()">😊</button><input type="text" id="mi" placeholder="Message" oninput="onInputChg()" onkeyup="if(event.key==='Enter')sendTxt()"><button class="wa-icon" onclick="togDrawer()">📎</button><button class="wa-icon" onclick="camInput.click()">📷</button></div>
+          <button class="wa-mic-btn" id="mainActionBtn" onclick="handleMainBtn()">🎤</button>
+          <div class="rec-bar" id="recBar"><button style="background:#ef4444;border:none;color:#fff;padding:6px 12px;border-radius:14px;font-weight:bold;cursor:pointer" onclick="cancelRec()">❌ Cancel</button><span style="color:#ef4444;font-weight:bold;font-size:14px" id="recTimer">🔴 0:00</span><button style="background:#22c55e;border:none;color:#000;padding:6px 14px;border-radius:14px;font-weight:bold;cursor:pointer" onclick="sendRec()">➤ Send</button></div>
         </div>
-        <div id="cbtns"><button class="cbtn" onclick="call('audio')">📞</button><button class="cbtn" onclick="call('video')">📹</button></div>
+        <div class="att-drawer" id="attDrawer"><div class="drawer-handle" onclick="togDrawer()"></div><div class="att-grid">
+          <div class="att-item" onclick="galInput.click();togDrawer()"><div class="att-circle" style="color:#38bdf8">🖼️</div><span class="att-label">Gallery</span></div>
+          <div class="att-item" onclick="camInput.click();togDrawer()"><div class="att-circle" style="color:#f43f5e">📷</div><span class="att-label">Camera</span></div>
+          <div class="att-item" onclick="sendLocation();togDrawer()"><div class="att-circle" style="color:#10b981">📍</div><span class="att-label">Location</span></div>
+          <div class="att-item" onclick="contactMod.style.display='flex';togDrawer()"><div class="att-circle" style="color:#0ea5e9">👤</div><span class="att-label">Contact</span></div>
+          <div class="att-item" onclick="docInput.click();togDrawer()"><div class="att-circle" style="color:#818cf8">📄</div><span class="att-label">Document</span></div>
+          <div class="att-item" onclick="pollMod.style.display='flex';togDrawer()"><div class="att-circle" style="color:#f59e0b">📊</div><span class="att-label">Poll</span></div>
+          <div class="att-item" onclick="eventMod.style.display='flex';togDrawer()"><div class="att-circle" style="color:#f43f5e">📅</div><span class="att-label">Event</span></div>
+        </div></div>
       </div>
-      <div class="msgs" id="mbox"><p id="emptyTxt" style="margin:auto;color:#94a3b8">Select a chat or search to add friends</p></div>
-      <div id="typ" style="padding:2px 16px;font-size:12px;color:#0084ff;height:20px"></div>
-      <div class="ibar" id="cfoot" style="display:none">
-        <input type="file" id="mf" accept="image/*,video/*" style="display:none" onchange="upMedia()">
-        <button class="ibtn" onclick="mf.click()">🖼️</button>
-        <button class="ibtn" id="mic" onclick="recVoice()">🎤</button>
-        <input type="text" id="mi" placeholder="Message..." onkeyup="onTyp(event)">
-        <button class="sbtn" onclick="sendTxt()">➤</button>
-      </div>
+      <input type="file" id="galInput" accept="image/*,video/*" style="display:none" onchange="uploadFile(this,'media')">
+      <input type="file" id="camInput" accept="image/*" capture="environment" style="display:none" onchange="uploadFile(this,'media')">
+      <input type="file" id="docInput" accept="*/*" style="display:none" onchange="uploadFile(this,'document')">
     </div>
   </div>
-
-  <div class="modal" id="pmod"><div class="box"><h3 style="color:#0084ff;margin-bottom:14px" id="pTitle">Profile & Settings</h3>
-    <label style="font-size:12px;color:#94a3b8">Language / ভাষা</label>
-    <select id="plang"><option value="en">English</option><option value="bn">বাংলা (Bengali)</option></select>
-    <label style="font-size:12px;color:#94a3b8">Full Name</label><input id="pname" placeholder="Name">
-    <label style="font-size:12px;color:#94a3b8">Email</label><input id="pemail" placeholder="Email">
-    <label style="font-size:12px;color:#94a3b8">Phone Number</label><input id="pphone" placeholder="Phone Number">
-    <label style="font-size:12px;color:#94a3b8">Change / Set Password (Leave empty for none)</label><input id="ppass" placeholder="New Password">
-    <button class="btn" onclick="saveProf()" id="psaveBtn">Save Profile</button>
-    <button class="btn" style="background:#1e293b;margin-top:8px" onclick="pmod.style.display='none'">Close</button>
-  </div></div>
-
-  <div class="modal" id="fmod"><div class="box"><h3 style="color:#0084ff;margin-bottom:12px">Reset Password</h3>
-    <input id="fcontact" placeholder="Enter your Email or Phone">
-    <input id="fnewpass" type="password" placeholder="Enter New Password">
-    <button class="btn" onclick="resetPass()">Reset Password</button>
-    <button class="btn" style="background:#1e293b;margin-top:8px" onclick="fmod.style.display='none'">Cancel</button>
-  </div></div>
-
-
-  <div class="modal" id="gmod"><div class="box"><h3 style="margin-bottom:12px;color:#0084ff">Create New Group</h3><input id="gn" placeholder="Group Name"><div id="gfl" style="max-height:180px;overflow-y:auto;margin-bottom:12px"></div><button class="btn" onclick="mkGrp()">Create Group</button><button class="btn" style="background:#1e293b;margin-top:8px" onclick="gmod.style.display='none'">Cancel</button></div></div>
-  <div id="callUI"><div style="text-align:center"><h2 id="cname" style="color:#0084ff">Calling...</h2><p id="cst" style="color:#94a3b8;margin-top:4px">Connecting...</p></div><video id="rv" autoplay playsinline></video><video id="lv" autoplay playsinline muted></video><div style="display:flex;gap:24px"><button class="sbtn" id="ansBtn" style="width:60px;height:60px;font-size:24px;background:#22c55e;display:none" onclick="ansCall()">📞</button><button class="sbtn" style="width:60px;height:60px;font-size:24px;background:#ef4444" onclick="endCall()">📵</button></div></div>
-
+  <div class="modal" id="contactMod"><div class="box"><h3 style="color:var(--accent);margin-bottom:12px">👤 Share Contact</h3><input id="cName" placeholder="Contact Name"><input id="cPhone" placeholder="Phone Number"><button class="btn" onclick="sendContact()">Send Contact</button><button class="btn" style="background:var(--bg);color:var(--text);margin-top:8px" onclick="contactMod.style.display='none'">Cancel</button></div></div>
+  <div class="modal" id="pollMod"><div class="box"><h3 style="color:var(--accent);margin-bottom:12px">📊 Create Poll</h3><input id="pQues" placeholder="Ask a question..."><input id="pOpt1" placeholder="Option 1"><input id="pOpt2" placeholder="Option 2"><input id="pOpt3" placeholder="Option 3 (Optional)"><button class="btn" onclick="sendPoll()">Send Poll</button><button class="btn" style="background:var(--bg);color:var(--text);margin-top:8px" onclick="pollMod.style.display='none'">Cancel</button></div></div>
+  <div class="modal" id="eventMod"><div class="box"><h3 style="color:var(--accent);margin-bottom:12px">📅 Create Event</h3><input id="evTitle" placeholder="Event Name"><input id="evDate" type="datetime-local"><input id="evLoc" placeholder="Location (Optional)"><button class="btn" onclick="sendEvent()">Send Event</button><button class="btn" style="background:var(--bg);color:var(--text);margin-top:8px" onclick="eventMod.style.display='none'">Cancel</button></div></div>
+  <div class="modal" id="pmod"><div class="box"><h3 style="color:var(--accent);margin-bottom:12px" id="pTitle">Profile & Theme Settings</h3><div style="text-align:center;margin-bottom:10px"><div class="av" id="pavPreview" style="width:68px;height:68px;margin:0 auto 8px;font-size:24px">U</div><input type="file" id="avFile" accept="image/*" style="display:none" onchange="upAvatar()"><button style="background:var(--bg);border:1px solid var(--border);color:var(--accent);padding:6px 12px;border-radius:8px;cursor:pointer;font-size:12px" onclick="avFile.click()">📷 Change Profile Thumbnail</button></div><span class="lbl">App Theme</span><select id="ptheme" onchange="applyTheme(this.value)"><option value="wa-dark">WhatsApp Dark (Default)</option><option value="blue">Messenger Dark Blue</option><option value="light">Light Mode</option><option value="purple">Midnight Purple</option></select><span class="lbl">Language / ভাষা</span><select id="plang"><option value="en">English</option><option value="bn">বাংলা (Bengali)</option></select><span class="lbl">Full Name</span><input id="pname" placeholder="Full Name"><span class="lbl">Email</span><input id="pemail" placeholder="Email"><span class="lbl">Phone Number</span><input id="pphone" placeholder="Phone Number"><span class="lbl">Password (Must be 8+ characters)</span><div class="pw-wrap"><input type="password" id="ppass" placeholder="New Password (8+ chars)"><span class="eye" onclick="togEye('ppass')">👁️</span></div><button class="btn" onclick="saveProf()" id="psaveBtn">Save Profile</button><button class="btn" style="background:var(--bg);color:var(--text);border:1px solid var(--border);margin-top:8px" onclick="pmod.style.display='none'">Close</button></div></div>
+  <div class="modal" id="gmod"><div class="box"><h3 style="margin-bottom:12px;color:var(--accent)">Create New Group</h3><input type="text" id="gn" placeholder="Group Name"><div id="gfl" style="max-height:180px;overflow-y:auto;margin-bottom:12px"></div><button class="btn" onclick="mkGrp()">Create Group</button><button class="btn" style="background:var(--bg);color:var(--text);margin-top:8px" onclick="gmod.style.display='none'">Cancel</button></div></div>
   <script>
-    const socket=io();let me=JSON.parse(localStorage.getItem('hr_u')||'null'),grps=[],onl=[],tab='c',cur=null,tOut;
-    const dict={
-      en:{chats:'Chats',reqs:'Requests',search:'🔍 Search Name, Email, or Phone...',msg:'Message...',empty:'Select a chat or search to add friends',pTitle:'Profile & Settings',save:'Save Profile'},
-      bn:{chats:'চ্যাট ও গ্রুপ',reqs:'রিকোয়েস্ট',search:'🔍 নাম, ইমেইল বা নাম্বার খুঁজুন...',msg:'মেসেজ লিখুন...',empty:'বন্ধু বা গ্রুপ সিলেক্ট করে মেসেজ দিন',pTitle:'প্রোফাইল ও সেটিংস',save:'সেভ করুন'}
-    };
+    const socket=io();let me=JSON.parse(localStorage.getItem('hr_u')||'null'),grps=[],onl=[],tab='c',cur=null,tOut,tempAv='';
+    function togEye(id){const el=document.getElementById(id);el.type=el.type==='password'?'text':'password'}
+    function applyTheme(th){document.body.className=th&&th!=='wa-dark'?'theme-'+th:''}
+    function togDrawer(){attDrawer.style.display=attDrawer.style.display==='block'?'none':'block';emojiBox.style.display='none'}
+    function togEmoji(){emojiBox.style.display=emojiBox.style.display==='flex'?'none':'flex';attDrawer.style.display='none'}
+    function addEmo(e){mi.value+=e;onInputChg()}
+    function onInputChg(){mainActionBtn.innerText=mi.value.trim()?'➤':'🎤';if(!cur)return;socket.emit('typing',{senderId:me._id,senderName:me.name,receiverId:cur.isG?null:cur.id,groupId:cur.isG?cur.id:null,isTyping:true});clearTimeout(tOut);tOut=setTimeout(()=>socket.emit('typing',{senderId:me._id,receiverId:cur.isG?null:cur.id,groupId:cur.isG?cur.id:null,isTyping:false}),1500)}
+    function handleMainBtn(){if(mi.value.trim())sendTxt();else startRec()}
+    const dict={en:{chats:'Chats',reqs:'Requests',search:'🔍 Search Name, Email, or Phone...',msg:'Message',empty:'Select a chat or search to add friends',pTitle:'Profile & Theme Settings',save:'Save Profile'},bn:{chats:'চ্যাট ও গ্রুপ',reqs:'রিকোয়েস্ট',search:'🔍 নাম, ইমেইল বা নাম্বার খুঁজুন...',msg:'মেসেজ লিখুন',empty:'বন্ধু বা গ্রুপ সিলেক্ট করে মেসেজ দিন',pTitle:'প্রোফাইল ও থিম সেটিংস',save:'সেভ করুন'}};
     function applyLang(){const l=dict[(me&&me.language)||'en'];tc.innerText=l.chats;tr.innerHTML=l.reqs+` <span class="badge" id="rb" style="display:${(me&&me.friendRequests&&me.friendRequests.length)?'inline':'none'}">${(me&&me.friendRequests)?me.friendRequests.length:0}</span>`;sq.placeholder=l.search;mi.placeholder=l.msg;if(document.getElementById('emptyTxt'))emptyTxt.innerText=l.empty;pTitle.innerText=l.pTitle;psaveBtn.innerText=l.save}
-    if(me)startApp();
-    async function auth(){const d=await(await fetch('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:rn.value,contact:ac.value,password:apw.value})})).json();if(d.success){me=d.user;localStorage.setItem('hr_u',JSON.stringify(me));startApp()}else alert(d.error)}
-    async function resetPass(){const d=await(await fetch('/api/forgot-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contact:fcontact.value,newPassword:fnewpass.value})})).json();if(d.success){alert('Password Updated!');fmod.style.display='none'}else alert(d.error)}
-    function openProf(){pname.value=me.name;pemail.value=me.email||'';pphone.value=me.phone||'';ppass.value=me.password||'';plang.value=me.language||'en';pmod.style.display='flex'}
-    async function saveProf(){const d=await(await fetch('/api/profile/'+me._id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:pname.value,email:pemail.value,phone:pphone.value,password:ppass.value,language:plang.value})})).json();if(d.success){me=d.user;localStorage.setItem('hr_u',JSON.stringify(me));applyLang();pmod.style.display='none';alert('Updated!')}else alert(d.error)}
+    if(me){applyTheme(me.theme);startApp()}
+    async function sendOtp(){sendOtpBtn.innerText='Sending...';sendOtpBtn.disabled=true;const d=await(await fetch('/api/send-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:aemail.value})})).json();sendOtpBtn.innerText='Send Verification Code';sendOtpBtn.disabled=false;if(d.success){otp1.style.display='none';otp2.style.display='block';newFields.style.display=d.isNewUser?'block':'none';alert('6-Digit code sent to your Email!')}else alert(d.error)}
+    async function verifyOtp(){const d=await(await fetch('/api/verify-otp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:aname.value,email:aemail.value,code:acode.value,password:anewpw.value})})).json();if(d.success){me=d.user;localStorage.setItem('hr_u',JSON.stringify(me));applyTheme(me.theme);startApp()}else alert(d.error)}
+    async function loginPass(){const d=await(await fetch('/api/login-pass',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contact:pcontact.value,password:ppw.value})})).json();if(d.success){me=d.user;localStorage.setItem('hr_u',JSON.stringify(me));applyTheme(me.theme);startApp()}else alert(d.error)}
     async function startApp(){document.getElementById('auth').style.display='none';app.style.display='flex';socket.emit('join',me._id);applyLang();await loadMe()}
-    async function loadMe(){const r=await fetch('/api/user/'+me._id);if(!r.ok){localStorage.removeItem('hr_u');return location.reload()}const d=await r.json();me=d.user;grps=d.groups||[];localStorage.setItem('hr_u',JSON.stringify(me));applyLang();grps.forEach(g=>socket.emit('join_group',g._id));if(!sq.value.trim())renderList()}
+    async function loadMe(){const r=await fetch('/api/user/'+me._id);if(!r.ok){localStorage.removeItem('hr_u');return location.reload()}const d=await r.json();me=d.user;grps=d.groups||[];localStorage.setItem('hr_u',JSON.stringify(me));applyTheme(me.theme);applyLang();if(d.announcement){annBar.innerText='📢 '+d.announcement;annBar.style.display='block'}else annBar.style.display='none';grps.forEach(g=>socket.emit('join_group',g._id));if(!sq.value.trim())renderList()}
+    function openProf(){pname.value=me.name;pemail.value=me.email||'';pphone.value=me.phone||'';ppass.value=me.password||'';ptheme.value=me.theme||'wa-dark';plang.value=me.language||'en';tempAv=me.avatar||'';pavPreview.innerHTML=tempAv?`<img src="${tempAv}">`:me.name[0].toUpperCase();pmod.style.display='flex'}
+    async function upAvatar(){if(!avFile.files[0])return;const fd=new FormData();fd.append('file',avFile.files[0]);const d=await(await fetch('/api/upload',{method:'POST',body:fd})).json();if(d.success){tempAv=d.url;pavPreview.innerHTML=`<img src="${tempAv}">`}}
+    async function saveProf(){const d=await(await fetch('/api/profile/'+me._id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:pname.value,email:pemail.value,phone:pphone.value,password:ppass.value,avatar:tempAv,theme:ptheme.value,language:plang.value})})).json();if(d.success){me=d.user;localStorage.setItem('hr_u',JSON.stringify(me));applyTheme(me.theme);applyLang();pmod.style.display='none';alert('Profile Updated!')}else alert(d.error)}
+    function avHtml(u){return u.avatar?`<img src="${u.avatar}">`:u.name[0].toUpperCase()}
     function swTab(t){tab=t;tc.classList.toggle('act',t==='c');tr.classList.toggle('act',t==='r');sq.value='';renderList()}
-    function renderList(){
-      lst.innerHTML='';
-      if(tab==='c'){
-        grps.forEach(g=>lst.innerHTML+=`<div class="item" onclick="openChat('${g._id}','${g.name}',true)"><div class="av">👥</div><div><b>${g.name}</b><div style="font-size:12px;color:#94a3b8">Group · ${g.members.length} members</div></div></div>`);
-        (me.friends||[]).forEach(f=>{const on=onl.includes(f._id);lst.innerHTML+=`<div class="item" onclick="openChat('${f._id}','${f.name}',false)"><div class="av">${f.name[0].toUpperCase()}${on?'<span class="dot"></span>':''}</div><div><b>${f.name}</b><div style="font-size:12px;color:${on?'#22c55e':'#94a3b8'}">${on?'Active now':f.contact}</div></div></div>`});
-        if(!grps.length&&!(me.friends||[]).length)lst.innerHTML='<p style="text-align:center;color:#94a3b8;padding:30px;font-size:14px">Search by name, email, or phone above to send a friend request.</p>';
-      }else{
-        (me.friendRequests||[]).forEach(r=>lst.innerHTML+=`<div class="item"><div class="av">${r.name[0].toUpperCase()}</div><div style="flex:1"><b>${r.name}</b><div style="font-size:12px;color:#94a3b8">${r.contact}</div></div><button class="rbtn" style="background:#0084ff;color:#fff" onclick="respReq('${r._id}','accept')">Confirm</button><button class="rbtn" style="background:#1e293b;color:#fff" onclick="respReq('${r._id}','reject')">Delete</button></div>`);
-        if(!(me.friendRequests||[]).length)lst.innerHTML='<p style="text-align:center;color:#94a3b8;padding:30px;font-size:14px">No friend requests</p>';
-      }
-    }
-    async function searchU(){
-      if(!sq.value.trim())return renderList();
-      const us=await(await fetch(`/api/search?q=${encodeURIComponent(sq.value)}&currentUserId=${me._id}`)).json();
-      const fids=(me.friends||[]).map(f=>f._id),sids=(me.sentRequests||[]).map(s=>s._id||s);
-      lst.innerHTML=us.map(u=>{
-        let b=`<button class="rbtn" style="background:#0084ff;color:#fff" onclick="sendReq('${u._id}')">Add Friend</button>`;
-        if(fids.includes(u._id))b=`<button class="rbtn" style="background:#1e293b;color:#0084ff" onclick="openChat('${u._id}','${u.name}',false)">Message</button>`;
-        else if(sids.includes(u._id))b=`<span style="font-size:12px;color:#94a3b8">Sent</span>`;
-        return `<div class="item"><div class="av">${u.name[0].toUpperCase()}</div><div style="flex:1"><b>${u.name}</b><div style="font-size:12px;color:#94a3b8">${u.contact}</div></div>${b}</div>`;
-      }).join('');
-    }
+    function renderList(){lst.innerHTML='';if(tab==='c'){grps.forEach(g=>lst.innerHTML+=`<div class="item" onclick="openChat('${g._id}','${g.name}',true,'')"><div class="av">👥</div><div><b>${g.name}</b><div style="font-size:12px;color:var(--sub)">Group · ${g.members.length} members</div></div></div>`);(me.friends||[]).forEach(f=>{const on=onl.includes(f._id);lst.innerHTML+=`<div class="item" onclick="openChat('${f._id}','${f.name}',false,'${f.avatar||''}')"><div class="av">${avHtml(f)}${on?'<span class="dot"></span>':''}</div><div><b>${f.name}</b><div style="font-size:12px;color:${on?'#22c55e':'var(--sub)'}">${on?'Active now':(f.email||f.phone||f.contact)}</div></div></div>`});if(!grps.length&&!(me.friends||[]).length)lst.innerHTML='<p style="text-align:center;color:var(--sub);padding:30px;font-size:14px">Search by name, email, or phone above to send a friend request.</p>'}else{(me.friendRequests||[]).forEach(r=>lst.innerHTML+=`<div class="item"><div class="av">${avHtml(r)}</div><div style="flex:1"><b>${r.name}</b><div style="font-size:12px;color:var(--sub)">${r.email||r.phone||r.contact}</div></div><button class="rbtn" style="background:var(--accent);color:#fff" onclick="respReq('${r._id}','accept')">Confirm</button><button class="rbtn" style="background:var(--recv);color:var(--text)" onclick="respReq('${r._id}','reject')">Delete</button></div>`);if(!(me.friendRequests||[]).length)lst.innerHTML='<p style="text-align:center;color:var(--sub);padding:30px;font-size:14px">No friend requests</p>'}}
+    async function searchU(){if(!sq.value.trim())return renderList();const us=await(await fetch(`/api/search?q=${encodeURIComponent(sq.value)}&currentUserId=${me._id}`)).json();const fids=(me.friends||[]).map(f=>f._id),sids=(me.sentRequests||[]).map(s=>s._id||s);lst.innerHTML=us.map(u=>{let b=`<button class="rbtn" style="background:var(--accent);color:#fff" onclick="sendReq('${u._id}')">Add Friend</button>`;if(fids.includes(u._id))b=`<button class="rbtn" style="background:var(--recv);color:var(--accent)" onclick="openChat('${u._id}','${u.name}',false,'${u.avatar||''}')">Message</button>`;else if(sids.includes(u._id))b=`<span style="font-size:12px;color:var(--sub)">Sent</span>`;return `<div class="item"><div class="av">${avHtml(u)}</div><div style="flex:1"><b>${u.name}</b><div style="font-size:12px;color:var(--sub)">${u.email||u.phone||u.contact}</div></div>${b}</div>`}).join('')}
     async function sendReq(toId){await fetch('/api/friend-request/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fromId:me._id,toId})});await loadMe();searchU()}
     async function respReq(requesterId,action){await fetch('/api/friend-request/respond',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:me._id,requesterId,action})});loadMe()}
     function openGrp(){gfl.innerHTML=(me.friends||[]).map(f=>`<div style="padding:8px 0"><input type="checkbox" value="${f._id}" class="gc"> ${f.name}</div>`).join('');gmod.style.display='flex'}
     async function mkGrp(){const m=Array.from(document.querySelectorAll('.gc:checked')).map(c=>c.value);if(!gn.value||!m.length)return alert('Enter name & select friends');await fetch('/api/groups/create',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:gn.value,adminId:me._id,memberIds:m})});gmod.style.display='none';loadMe()}
-    async function openChat(id,name,isG){cur={id,name,isG};chatBox.classList.add('act');chead.style.display='flex';cfoot.style.display='flex';ctitle.innerText=name;cav.innerText=isG?'👥':name[0].toUpperCase();cbtns.style.display=isG?'none':'block';cstat.innerText=isG?'Group Chat':(onl.includes(id)?'Active now':'Offline');const ms=await(await fetch(`/api/messages?userId=${me._id}&peerId=${isG?'null':id}&groupId=${isG?id:'null'}`)).json();mbox.innerHTML='';ms.forEach(addMsg)}
-    function addMsg(m){
-      const mine=(m.sender._id||m.sender)===me._id;
-      let h=m.isDeleted?'<i style="opacity:.7">🚫 Message deleted</i>':'';
-      if(!m.isDeleted){
-        if(cur&&cur.isG&&!mine)h+=`<div style="font-size:11px;font-weight:bold;color:#38bdf8;margin-bottom:2px">${m.sender.name||''}</div>`;
-        if(m.mediaType==='image')h+=`<img src="${m.mediaUrl}">`;
-        if(m.mediaType==='video')h+=`<video src="${m.mediaUrl}" controls></video>`;
-        if(m.mediaType==='audio')h+=`<audio src="${m.mediaUrl}" controls></audio>`;
-        if(m.text)h+=`<div>${m.text}</div>`;
-      }
-      const r=(m.reactions||[]).map(x=>x.emoji).join('');
-      const act=!m.isDeleted?`<span style="cursor:pointer" onclick="react('${m._id}','❤️')">❤️</span> <span style="cursor:pointer" onclick="react('${m._id}','😂')">😂</span> ${mine?`<span style="cursor:pointer" onclick="delM('${m._id}')">🗑️</span>`:''}`:'';
-      mbox.innerHTML+=`<div class="msg ${mine?'sent':'recv'}" id="m-${m._id}">${h}<div id="r-${m._id}">${r}</div><div class="mfoot"><span>${new Date(m.createdAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span><span>${act}</span></div></div>`;
-      mbox.scrollTop=mbox.scrollHeight;
-    }
-    function sendTxt(){if(!mi.value.trim()||!cur)return;socket.emit('send_message',{sender:me._id,receiver:cur.isG?null:cur.id,groupId:cur.isG?cur.id:null,text:mi.value});mi.value=''}
-    function onTyp(e){if(e.key==='Enter')return sendTxt();if(!cur)return;socket.emit('typing',{senderId:me._id,senderName:me.name,receiverId:cur.isG?null:cur.id,groupId:cur.isG?cur.id:null,isTyping:true});clearTimeout(tOut);tOut=setTimeout(()=>socket.emit('typing',{senderId:me._id,receiverId:cur.isG?null:cur.id,groupId:cur.isG?cur.id:null,isTyping:false}),1500)}
-    async function upMedia(){if(!mf.files[0]||!cur)return;const fd=new FormData();fd.append('file',mf.files[0]);const d=await(await fetch('/api/upload',{method:'POST',body:fd})).json();if(d.success)socket.emit('send_message',{sender:me._id,receiver:cur.isG?null:cur.id,groupId:cur.isG?cur.id:null,mediaUrl:d.url,mediaType:mf.files[0].type.startsWith('video')?'video':'image'});mf.value=''}
-    let mr,ch=[],isR=false;
+    async function openChat(id,name,isG,av){cur={id,name,isG};chatBox.classList.add('act');chead.style.display='flex';cfoot.style.display='flex';attDrawer.style.display='none';ctitle.innerText=name;cav.innerHTML=isG?'👥':(av?`<img src="${av}">`:name[0].toUpperCase());cstat.innerText=isG?'Group Chat':(onl.includes(id)?'Active now':'Offline');const ms=await(await fetch(`/api/messages?userId=${me._id}&peerId=${isG?'null':id}&groupId=${isG?id:'null'}`)).json();mbox.innerHTML='';ms.forEach(addMsg)}
+    function renderMsgBody(m){if(m.isDeleted)return '<i style="opacity:.7">🚫 This message was deleted</i>';let h='';if(cur&&cur.isG&&(m.sender._id||m.sender)!==me._id)h+=`<div style="font-size:11px;font-weight:bold;color:#38bdf8;margin-bottom:2px">${m.sender.name||''}</div>`;if(m.mediaType==='image')h+=`<img src="${m.mediaUrl}">`;if(m.mediaType==='video')h+=`<video src="${m.mediaUrl}" controls></video>`;if(m.mediaType==='audio')h+=`<audio src="${m.mediaUrl}" controls></audio>`;if(m.mediaType==='document')h+=`<div class="special-card">📄 <b>${m.fileName||'Document'}</b><br><a href="${m.mediaUrl}" download style="color:#38bdf8;font-size:12px">⬇️ Download File</a></div>`;if(m.mediaType==='location'&&m.extraData)h+=`<div class="special-card">📍 <b>Shared Location</b><br><a href="https://google.com{m.extraData.lat},${m.extraData.lng}" target="_blank" style="color:#38bdf8;font-size:12px">🗺️ Open in Google Maps</a></div>`;if(m.mediaType==='contact'&&m.extraData)h+=`<div class="special-card">👤 <b>${m.extraData.name}</b><br><span style="font-size:13px">📞 ${m.extraData.phone}</span></div>`;if(m.mediaType==='event'&&m.extraData)h+=`<div class="special-card">📅 <b>${m.extraData.title}</b><br><span style="font-size:12px">🕒 ${m.extraData.date}</span>${m.extraData.loc?`<br><span style="font-size:12px">📍 ${m.extraData.loc}</span>`:''}</div>`;if(m.mediaType==='poll'&&m.extraData){h+=`<div class="special-card" id="poll-${m._id}">📊 <b>${m.extraData.question}</b>`;m.extraData.options.forEach((opt,i)=>{h+=`<div class="poll-opt" onclick="votePoll('${m._id}',${i})"><span>${opt.text}</span><b>${(opt.votes||[]).length}</b></div>`});h+=`</div>`}if(m.text)h+=`<div>${m.text}</div>`;return h}
+    function addMsg(m){const mine=(m.sender._id||m.sender)===me._id;const r=(m.reactions||[]).map(x=>x.emoji).join('');const act=!m.isDeleted?`<span style="cursor:pointer" onclick="react('${m._id}','❤️')">❤️</span> <span style="cursor:pointer" onclick="react('${m._id}','😂')">😂</span> ${mine?`<span style="cursor:pointer" onclick="delM('${m._id}')">🗑️</span>`:''}`:'';mbox.innerHTML+=`<div class="msg ${mine?'sent':'recv'}" id="m-${m._id}"><div id="mb-${m._id}">${renderMsgBody(m)}</div><div id="r-${m._id}">${r}</div><div class="mfoot"><span>${new Date(m.createdAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span><span>${act}</span></div></div>`;mbox.scrollTop=mbox.scrollHeight}
+    function sendTxt(){if(!mi.value.trim()||!cur)return;socket.emit('send_message',{sender:me._id,receiver:cur.isG?null:cur.id,groupId:cur.isG?cur.id:null,text:mi.value});mi.value='';mainActionBtn.innerText='🎤';emojiBox.style.display='none'}
+    async function uploadFile(inp,mode){if(!inp.files[0]||!cur)return;const f=inp.files[0];const fd=new FormData();fd.append('file',f);const d=await(await fetch('/api/upload',{method:'POST',body:fd})).json();if(d.success){let mt=mode==='document'?'document':(f.type.startsWith('video')?'video':'image');socket.emit('send_message',{sender:me._id,receiver:cur.isG?null:cur.id,groupId:cur.isG?cur.id:null,mediaUrl:d.url,fileName:f.name,mediaType:mt})}inp.value=''}
+    function sendLocation(){if(!cur)return;if(!navigator.geolocation)return alert('Location not supported');navigator.geolocation.getCurrentPosition(pos=>{socket.emit('send_message',{sender:me._id,receiver:cur.isG?null:cur.id,groupId:cur.isG?cur.id:null,mediaType:'location',extraData:{lat:pos.coords.latitude,lng:pos.coords.longitude}})},()=>alert('Please allow Location permission!'))}
+    function sendContact(){if(!cName.value||!cPhone.value||!cur)return;socket.emit('send_message',{sender:me._id,receiver:cur.isG?null:cur.id,groupId:cur.isG?cur.id:null,mediaType:'contact',extraData:{name:cName.value,phone:cPhone.value}});cName.value='';cPhone.value='';contactMod.style.display='none'}
+    function sendPoll(){if(!pQues.value||!pOpt1.value||!pOpt2.value||!cur)return alert('Question and 2 options required');const opts=[{text:pOpt1.value,votes:[]},{text:pOpt2.value,votes:[]}];if(pOpt3.value.trim())opts.push({text:pOpt3.value.trim(),votes:[]});socket.emit('send_message',{sender:me._id,receiver:cur.isG?null:cur.id,groupId:cur.isG?cur.id:null,mediaType:'poll',extraData:{question:pQues.value,options:opts}});pQues.value='';pOpt1.value='';pOpt2.value='';pOpt3.value='';pollMod.style.display='none'}
+    function votePoll(messageId,optionIdx){socket.emit('vote_poll',{messageId,optionIdx,userId:me._id})}
+    function sendEvent(){if(!evTitle.value||!evDate.value||!cur)return alert('Event title and date required');socket.emit('send_message',{sender:me._id,receiver:cur.isG?null:cur.id,groupId:cur.isG?cur.id:null,mediaType:'event',extraData:{title:evTitle.value,date:evDate.value.replace('T',' '),loc:evLoc.value}});evTitle.value='';evDate.value='';evLoc.value='';eventMod.style.display='none'}
+    let mr=null,ch=[],recStream=null,recSec=0,recInt=null,shouldSendVoice=false;
+    async function startRec(){try{recStream=await navigator.mediaDevices.getUserMedia({audio:true});mr=new MediaRecorder(recStream);ch=[];shouldSendVoice=false;mr.ondataavailable=e=>ch.push(e.data);mr.onstop=async()=>{clearInterval(recInt);normalBar.style.display='flex';mainActionBtn.style.display='flex';recBar.style.display='none';if(recStream)recStream.getTracks().forEach(t=>t.stop());if(shouldSendVoice&&ch.length>0&&cur){const fd=new FormData();fd.append('file',new Blob(ch,{type:'audio/webm'}),'voice.webm');const d=await(await fetch('/api/upload',{method:'POST',body:fd})).json();if(d.success)socket.emit('send_message',{sender:me._id,receiver:cur.isG?null:cur.id,groupId:cur.isG?cur.id:null,mediaUrl:d.url,mediaType:'audio'})}ch=[]};mr.start();recSec=0;recTimer.innerText='🔴 0:00';normalBar.style.display='none';mainActionBtn.style.display='none';recBar.style.display='flex';recInt=setInterval(()=>{recSec++;const m=Math.floor(recSec/60),s=recSec%60;recTimer.innerText=`🔴 ${m}:${s<10?'0'+s:s}`},1000)}catch(e){alert('Allow microphone permission!')}}
+    function cancelRec(){shouldSendVoice=false;if(mr&&mr.state!=='inactive')mr.stop()}
 
-    async function recVoice(){if(!isR){const s=await navigator.mediaDevices.getUserMedia({audio:true});mr=new MediaRecorder(s);ch=[];mr.ondataavailable=e=>ch.push(e.data);mr.onstop=async()=>{const fd=new FormData();fd.append('file',new Blob(ch,{type:'audio/webm'}),'v.webm');const d=await(await fetch('/api/upload',{method:'POST',body:fd})).json();if(d.success&&cur)socket.emit('send_message',{sender:me._id,receiver:cur.isG?null:cur.id,groupId:cur.isG?cur.id:null,mediaUrl:d.url,mediaType:'audio'});s.getTracks().forEach(t=>t.stop())};mr.start();isR=true;mic.classList.add('rec')}else{mr.stop();isR=false;mic.classList.remove('rec')}}
+    function sendRec(){shouldSendVoice=true;if(mr&&mr.state!=='inactive')mr.stop()}
     function react(messageId,emoji){socket.emit('react_message',{messageId,userId:me._id,emoji})}
     async function delM(messageId){if(confirm('Delete for everyone?'))await fetch('/api/messages/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messageId,userId:me._id})})}
     socket.on('online_users',ids=>{onl=ids;if(!sq.value)renderList()});
     socket.on('request_update',loadMe);
     socket.on('force_logout',()=>{localStorage.removeItem('hr_u');location.reload()});
     socket.on('receive_message',m=>{if(cur&&((cur.isG&&m.groupId===cur.id)||(!cur.isG&&!m.groupId&&((m.sender._id||m.sender)===cur.id||m.receiver===cur.id))))addMsg(m)});
+    socket.on('poll_updated',d=>{const el=document.getElementById('mb-'+d.messageId);if(el)el.innerHTML=renderMsgBody({_id:d.messageId,mediaType:'poll',extraData:d.extraData,sender:{}})});
     socket.on('user_typing',d=>{if(cur&&(cur.id===d.groupId||cur.id===d.senderId))typ.innerText=d.isTyping?(d.senderName+' is typing...'):''});
     socket.on('message_reacted',d=>{const el=document.getElementById('r-'+d.messageId);if(el)el.innerText=d.reactions.map(x=>x.emoji).join('')});
-    socket.on('message_deleted',d=>{const el=document.getElementById('m-'+d.messageId);if(el)el.innerHTML='<i style="opacity:.7">🚫 Message deleted</i>'});
-    let pc,ls,inc,cPeer;
-    async function call(type){if(!cur||cur.isG)return;cPeer=cur.id;callUI.style.display='flex';cname.innerText=cur.name;cst.innerText='Calling...';ansBtn.style.display='none';ls=await navigator.mediaDevices.getUserMedia({video:type==='video',audio:true});lv.srcObject=ls;pc=new RTCPeerConnection({iceServers:[{urls:'stun:https://google.com'}]});ls.getTracks().forEach(t=>pc.addTrack(t,ls));pc.ontrack=e=>rv.srcObject=e.streams[0];pc.onicecandidate=e=>{if(e.candidate)socket.emit('ice_candidate',{to:cPeer,candidate:e.candidate})};const off=await pc.createOffer();await pc.setLocalDescription(off);socket.emit('call_user',{userToCall:cPeer,signalData:off,from:me._id,name:me.name,callType:type})}
-    socket.on('incoming_call',d=>{inc=d;cPeer=d.from;callUI.style.display='flex';cname.innerText=d.name;cst.innerText='Incoming '+d.callType+' call...';ansBtn.style.display='inline-block'});
-    async function ansCall(){ansBtn.style.display='none';cst.innerText='Connected';ls=await navigator.mediaDevices.getUserMedia({video:inc.callType==='video',audio:true});lv.srcObject=ls;pc=new RTCPeerConnection({iceServers:[{urls:'stun:https://google.com'}]});ls.getTracks().forEach(t=>pc.addTrack(t,ls));pc.ontrack=e=>rv.srcObject=e.streams[0];pc.onicecandidate=e=>{if(e.candidate)socket.emit('ice_candidate',{to:cPeer,candidate:e.candidate})};await pc.setRemoteDescription(new RTCSessionDescription(inc.signal));const ans=await pc.createAnswer();await pc.setLocalDescription(ans);socket.emit('answer_call',{to:cPeer,signal:ans})}
-    socket.on('call_accepted',async s=>{cst.innerText='Connected';await pc.setRemoteDescription(new RTCSessionDescription(s))});
-    socket.on('ice_candidate',async c=>{if(pc)await pc.addIceCandidate(new RTCIceCandidate(c))});
-    function endCall(){if(cPeer)socket.emit('end_call',{to:cPeer});cleanCall()}
-    socket.on('call_ended',cleanCall);
-    function cleanCall(){if(pc){pc.close();pc=null}if(ls){ls.getTracks().forEach(t=>t.stop());ls=null}callUI.style.display='none';cPeer=null}
+    socket.on('message_deleted',d=>{const el=document.getElementById('mb-'+d.messageId);if(el)el.innerHTML='<i style="opacity:.7">🚫 This message was deleted</i>'});
+    let pStartY=0,pPulling=false;
+    document.addEventListener("touchstart",e=>{const atTop=cur?(mbox.scrollTop<=0):(lst.scrollTop<=0);if(atTop&&e.touches.length===1){pStartY=e.touches[0].clientY;pPulling=true}else pPulling=false},{passive:true});
+    document.addEventListener("touchmove",e=>{if(!pPulling)return;const diff=e.touches[0].clientY-pStartY;if(diff>15){const move=Math.min(diff*0.45,65);ptrBox.style.top=(move-40)+"px";ptrCir.style.transform=`rotate(${diff*2.5}deg)`}},{passive:true});
+    document.addEventListener("touchend",async e=>{if(!pPulling)return;pPulling=false;const diff=e.changedTouches[0].clientY-pStartY;if(diff>95){ptrBox.style.top="18px";ptrCir.classList.add("ptr-spin");if(cur){const ms=await(await fetch(`/api/messages?userId=${me._id}&peerId=${cur.isG?"null":cur.id}&groupId=${cur.isG?cur.id:"null"}`)).json();mbox.innerHTML="";ms.forEach(addMsg)}else{await loadMe()}setTimeout(()=>{ptrCir.classList.remove("ptr-spin");ptrBox.style.top="-50px"},400)}else{ptrBox.style.top="-50px"}},{passive:true});
   </script>
 </body>
 </html>

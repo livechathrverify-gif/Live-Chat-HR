@@ -2,154 +2,77 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Live Chat HR - Admin Control</title>
+  <title>Live Chat HR - Admin</title>
   <style>
-    *{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
-    body{background:#0b0f19;color:#f8fafc;padding:16px}
-    .login-box{background:#131b2e;padding:28px;border-radius:16px;max-width:380px;margin:70px auto;border:1px solid #1e293b;box-shadow:0 10px 25px rgba(0,0,0,0.5)}
+    *{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif}
+    body{background:#0b0f19;color:#f8fafc;padding:14px}
+    .login-box{background:#131b2e;padding:28px;border-radius:16px;max-width:380px;margin:70px auto;border:1px solid #1e293b}
     .login-box h2{color:#0084ff;text-align:center;margin-bottom:18px}
-    .wrap{display:none;max-width:1150px;margin:0 auto}
-    .top{display:flex;justify-content:space-between;align-items:center;background:#131b2e;padding:16px 20px;border-radius:14px;margin-bottom:18px;border:1px solid #1e293b}
-    .top h2{color:#0084ff;font-size:20px}
-    .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:18px}
-    .stat{background:#131b2e;padding:16px;border-radius:12px;text-align:center;border:1px solid #1e293b}
-    .stat b{font-size:26px;color:#0084ff;display:block;margin-top:4px}
-    .tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
-    .tab{padding:10px 18px;background:#131b2e;border-radius:10px;cursor:pointer;font-weight:bold;font-size:14px;color:#94a3b8;border:1px solid #1e293b}
+    .wrap{display:none;max-width:950px;margin:0 auto}
+    .top{display:flex;justify-content:space-between;align-items:center;background:#131b2e;padding:14px 16px;border-radius:14px;margin-bottom:16px;border:1px solid #1e293b}
+    .top h2{color:#0084ff;font-size:18px}
+    .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
+    .stat{background:#131b2e;padding:14px;border-radius:12px;text-align:center;border:1px solid #1e293b}
+    .stat b{font-size:24px;color:#0084ff;display:block;margin-top:4px}
+    .tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+    .tab{padding:9px 14px;background:#131b2e;border-radius:10px;cursor:pointer;font-weight:bold;font-size:13px;color:#94a3b8;border:1px solid #1e293b}
     .tab.act{background:#0084ff;color:#fff;border-color:#0084ff}
     .sec{display:none}.sec.act{display:block}
-    input,textarea{width:100%;padding:12px 14px;margin-bottom:12px;border-radius:10px;border:1px solid #1e293b;background:#0b0f19;color:#fff;outline:none;font-size:14px}
-    table{width:100%;border-collapse:collapse;background:#131b2e;border-radius:12px;overflow:hidden}
-    th,td{padding:13px;border-bottom:1px solid #1e293b;text-align:left;font-size:14px}
-    th{background:#090d16;color:#94a3b8}
+    .pw-wrap{position:relative;margin-bottom:12px}.pw-wrap input{margin-bottom:0;padding-right:42px}
+    .eye{position:absolute;right:12px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:16px}
+    input,select,textarea{width:100%;padding:12px 14px;margin-bottom:12px;border-radius:10px;border:1px solid #1e293b;background:#0b0f19;color:#fff;outline:none;font-size:14px}
+    .u-card{background:#131b2e;padding:16px;border-radius:14px;border:1px solid #1e293b;margin-bottom:12px}
+    .u-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+    .u-info{font-size:13px;color:#cbd5e1;line-height:1.7;margin-bottom:12px}
+    .u-btns{display:flex;gap:8px}.u-btns button{flex:1;padding:9px;font-size:13px}
     button{padding:7px 12px;border:none;border-radius:8px;background:#0084ff;color:#fff;font-weight:bold;cursor:pointer;font-size:12px}
     .btn-full{width:100%;padding:12px;font-size:15px}
-    .bred{background:#ef4444;margin-left:4px}.borg{background:#f59e0b;margin-left:4px;color:#000}.bgrn{background:#22c55e;margin-left:4px;color:#000}
-    .panel-box{background:#131b2e;padding:20px;border-radius:14px;border:1px solid #1e293b;max-width:600px}
-    .mod{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);justify-content:center;align-items:center;padding:16px;z-index:99}
-    .card{background:#131b2e;padding:24px;border-radius:16px;width:100%;max-width:400px;border:1px solid #1e293b}
+    .bred{background:#ef4444}.borg{background:#f59e0b;color:#000}.bgrn{background:#22c55e;color:#000}
+    .panel-box{background:#131b2e;padding:20px;border-radius:14px;border:1px solid #1e293b;margin-bottom:16px}
+    .mod{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.85);justify-content:center;align-items:center;padding:16px;z-index:99;overflow-y:auto}
+    .card{background:#131b2e;padding:22px;border-radius:16px;width:100%;max-width:410px;border:1px solid #1e293b}
+    .lbl{font-size:11px;color:#94a3b8;margin-bottom:3px;display:block}
   </style>
 </head>
 <body>
-  <div id="loginBox" class="login-box">
-    <h2>Live Chat HR Admin</h2>
-    <input type="text" id="au" placeholder="Username">
-    <input type="password" id="ap" placeholder="Password">
-    <button class="btn-full" onclick="adminLgn()">Login</button>
-  </div>
-
+  <div id="loginBox" class="login-box"><h2>Live Chat HR Admin</h2><input type="text" id="au" placeholder="Username"><div class="pw-wrap"><input type="password" id="ap" placeholder="Password"><span class="eye" onclick="togEye('ap')">👁️</span></div><button class="btn-full" onclick="adminLgn()">Login</button></div>
   <div id="dashWrap" class="wrap">
-    <div class="top">
-      <h2>🛡️ Live Chat HR - Master Admin Control</h2>
-      <div>
-        <button onclick="ld()">🔄 Refresh</button>
-        <button class="bred" onclick="localStorage.removeItem('hr_adm_ok');location.reload()">Logout</button>
-      </div>
-    </div>
-    
-    <div class="stats">
-      <div class="stat">Total Users<b id="su">0</b></div>
-      <div class="stat">Online Now<b id="so" style="color:#22c55e">0</b></div>
-      <div class="stat">Total Messages<b id="sm">0</b></div>
-      <div class="stat">Total Groups<b id="sg">0</b></div>
-    </div>
-
-    <div class="tabs">
-      <div class="tab act" id="t1" onclick="sw(1)">👥 Users Control</div>
-      <div class="tab" id="t2" onclick="sw(2)">💬 Groups Control</div>
-      <div class="tab" id="t3" onclick="sw(3)">⚙️ App System & Security</div>
-    </div>
-
-    <div class="sec act" id="s1">
-      <input id="q" placeholder="🔍 Search user by Name, Email, or Phone..." onkeyup="flt()">
-      <div style="overflow-x:auto">
-        <table>
-          <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Password</th><th>Status</th><th>Actions</th></tr></thead>
-          <tbody id="tb"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="sec" id="s2">
-      <div style="overflow-x:auto">
-        <table>
-          <thead><tr><th>Group Name</th><th>Created By</th><th>Members</th><th>Action</th></tr></thead>
-          <tbody id="gtb"></tbody>
-        </table>
-      </div>
-    </div>
-
+    <div class="top"><h2>🛡️ Live Chat HR Admin</h2><div><button onclick="ld()">🔄 Refresh</button><button class="bred" style="margin-left:4px" onclick="localStorage.removeItem('hr_adm_ok');location.reload()">Logout</button></div></div>
+    <div class="stats"><div class="stat">Total Users<b id="su">0</b></div><div class="stat">Online Now<b id="so" style="color:#22c55e">0</b></div><div class="stat">Messages<b id="sm">0</b></div><div class="stat">Groups<b id="sg">0</b></div></div>
+    <div class="tabs"><div class="tab act" id="t1" onclick="sw(1)">👥 Users</div><div class="tab" id="t2" onclick="sw(2)">💬 Groups</div><div class="tab" id="t3" onclick="sw(3)">🔐 Admin & System</div></div>
+    <div class="sec act" id="s1"><input id="q" style="background:#131b2e" placeholder="🔍 Search Name, Email, or Phone..." onkeyup="flt()"><div id="tb"></div></div>
+    <div class="sec" id="s2"><div id="gtb"></div></div>
     <div class="sec" id="s3">
-      <div class="panel-box">
-        <h3 style="color:#0084ff;margin-bottom:14px">📢 Global Announcement Banner</h3>
-        <input id="ann" placeholder="Write a global notice for all users...">
-        <h3 style="color:#0084ff;margin:14px 0 8px">🚫 Banned Words Filter</h3>
-        <textarea id="bwords" rows="3" placeholder="Enter bad words separated by comma..."></textarea>
-        <div style="margin:14px 0;display:flex;align-items:center;gap:10px">
-          <input type="checkbox" id="maint" style="width:20px;height:20px;margin:0">
-          <label for="maint" style="font-weight:bold;color:#f59e0b">Enable Maintenance Mode</label>
-        </div>
-        <button class="btn-full" onclick="saveSys()">Save System Settings</button>
-      </div>
+      <div class="panel-box"><h3 style="color:#0084ff;margin-bottom:12px">🔐 Change Admin Login</h3><input id="newAdmUser" placeholder="New Admin Username"><div class="pw-wrap"><input type="password" id="newAdmPass" placeholder="New Admin Password (Min 8 chars)"><span class="eye" onclick="togEye('newAdmPass')">👁️</span></div><button class="btn-full" onclick="saveAdmCreds()">Update Admin Login</button></div>
+      <div class="panel-box"><h3 style="color:#0084ff;margin-bottom:12px">📢 Global Notice & Filter</h3><input id="ann" placeholder="Global notice..."><textarea id="bwords" rows="3" placeholder="Comma separated bad words..."></textarea><div style="margin:12px 0;display:flex;align-items:center;gap:10px"><input type="checkbox" id="maint" style="width:20px;height:20px;margin:0"><label for="maint" style="font-weight:bold;color:#f59e0b">Maintenance Mode</label></div><button class="btn-full" onclick="saveSys()">Save Settings</button></div>
     </div>
   </div>
-
   <div id="mod" class="mod"><div class="card">
-    <h3 style="color:#0084ff;margin-bottom:14px">Edit User Account</h3>
-    <input type="hidden" id="eid">
-    <input id="en" placeholder="Full Name">
-    <input id="ee" placeholder="Email">
-    <input id="ep" placeholder="Phone Number">
-    <input id="epw" placeholder="Password">
-    <button class="btn-full" onclick="sav()">Save Changes</button>
-    <button class="bred btn-full" style="margin:8px 0 0" onclick="mod.style.display='none'">Cancel</button>
+    <h3 style="color:#0084ff;margin-bottom:12px">Edit Everything for User</h3><input type="hidden" id="eid">
+    <span class="lbl">Full Name</span><input id="en" placeholder="Name"><span class="lbl">Email</span><input id="ee" placeholder="Email"><span class="lbl">Phone</span><input id="ep" placeholder="Phone">
+    <span class="lbl">Password</span><div class="pw-wrap"><input type="text" id="epw" placeholder="Password"><span class="eye" onclick="togEye('epw')">👁️</span></div>
+    <span class="lbl">Theme</span><select id="etheme"><option value="wa-dark">WhatsApp Dark</option><option value="blue">Messenger Dark Blue</option><option value="light">Light Mode</option><option value="purple">Midnight Purple</option></select>
+    <span class="lbl">Language</span><select id="elang"><option value="en">English</option><option value="bn">বাংলা</option></select>
+    <span class="lbl">Avatar URL</span><input id="eav" placeholder="/uploads/...">
+    <button class="btn-full" onclick="sav()">Save Changes</button><button class="bred btn-full" style="margin:8px 0 0" onclick="mod.style.display='none'">Cancel</button>
   </div></div>
-
   <script>
-    let us=[], gs=[];
-    if(localStorage.getItem('hr_adm_ok')) showDash();
-    async function adminLgn(){
-      const d=await(await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:au.value,password:ap.value})})).json();
-      if(d.success){localStorage.setItem('hr_adm_ok','1');showDash()}else alert(d.error);
-    }
+    let us=[],gs=[];function togEye(i){const e=document.getElementById(i);e.type=e.type==='password'?'text':'password'}
+    if(localStorage.getItem('hr_adm_ok'))showDash();
+    async function adminLgn(){const d=await(await fetch('/api/admin/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:au.value,password:ap.value})})).json();if(d.success){localStorage.setItem('hr_adm_ok','1');showDash()}else alert(d.error)}
     function showDash(){loginBox.style.display='none';dashWrap.style.display='block';ld()}
     function sw(n){[1,2,3].forEach(i=>{document.getElementById('t'+i).classList.toggle('act',i===n);document.getElementById('s'+i).classList.toggle('act',i===n)})}
-    async function ld(){
-      const d=await(await fetch('/api/admin/dashboard')).json();
-      us=d.users; gs=d.groups;
-      su.innerText=d.stats.totalUsers; so.innerText=d.stats.onlineUsers;
-      sm.innerText=d.stats.totalMessages; sg.innerText=d.stats.totalGroups;
-      ann.value=d.settings.announcement||''; bwords.value=d.settings.bannedWords||''; maint.checked=!!d.settings.maintenance;
-      rnd(us); rndG(gs);
-    }
-    function rnd(l){
-      tb.innerHTML=l.map(u=>`<tr>
-        <td><b>${u.name}</b></td><td>${u.email||'-'}</td><td>${u.phone||'-'}</td>
-        <td style="color:#fbbf24">${u.password||'None'}</td>
-        <td>${u.isBanned?'<span style="color:#ef4444;font-weight:bold">Banned</span>':'<span style="color:#22c55e">Active</span>'}</td>
-        <td>
-          <button onclick="edt('${u._id}','${u.name}','${u.email||''}','${u.phone||''}','${u.password||''}')">Edit</button>
-          <button class="${u.isBanned?'bgrn':'borg'}" onclick="togBan('${u._id}')">${u.isBanned?'Unban':'Ban'}</button>
-          <button class="bred" onclick="del('${u._id}','${u.name}')">Delete</button>
-        </td>
-      </tr>`).join('');
-    }
-    function rndG(l){
-      gtb.innerHTML=l.map(g=>`<tr>
-        <td><b>${g.name}</b></td><td>${g.admin?g.admin.name:'Unknown'}</td><td>${g.members.length} members</td>
-        <td><button class="bred" onclick="delG('${g._id}','${g.name}')">Delete Group</button></td>
-      </tr>`).join('');
-    }
+    async function ld(){const d=await(await fetch('/api/admin/dashboard')).json();us=d.users;gs=d.groups;su.innerText=d.stats.totalUsers;so.innerText=d.stats.onlineUsers;sm.innerText=d.stats.totalMessages;sg.innerText=d.stats.totalGroups;ann.value=d.settings.announcement||'';bwords.value=d.settings.bannedWords||'';maint.checked=!!d.settings.maintenance;newAdmUser.value=d.settings.adminUser||'Hridoy';rnd(us);rndG(gs)}
+    function rnd(l){tb.innerHTML=l.length?l.map((u,idx)=>`<div class="u-card"><div class="u-row"><strong>${u.name}</strong>${u.isBanned?'<span style="background:#ef4444;padding:2px 8px;border-radius:6px;font-size:11px">Banned</span>':'<span style="background:#22c55e;color:#000;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:bold">Active</span>'}</div><div class="u-info"><div>📧 ${u.email||'-'} | 📱 ${u.phone||'-'}</div><div>🔑 Pass: <b style="color:#fbbf24">${u.password||'None'}</b> | 🎨 ${u.theme||'wa-dark'}</div></div><div class="u-btns"><button onclick="edt(${idx})">✏️ Edit All</button><button class="${u.isBanned?'bgrn':'borg'}" onclick="togBan('${u._id}')">${u.isBanned?'Unban':'Ban'}</button><button class="bred" onclick="del('${u._id}','${u.name}')">Delete</button></div></div>`).join(''):'<p style="text-align:center;color:#94a3b8;padding:20px">No users</p>'}
+    function rndG(l){gtb.innerHTML=l.length?l.map(g=>`<div class="u-card"><div class="u-row"><strong>👥 ${g.name}</strong><span>${g.members.length} members</span></div><button class="bred" style="width:100%;padding:9px;margin-top:8px" onclick="delG('${g._id}','${g.name}')">Delete Group</button></div>`).join(''):'<p style="text-align:center;color:#94a3b8;padding:20px">No groups</p>'}
     function flt(){const v=q.value.toLowerCase();rnd(us.filter(u=>u.name.toLowerCase().includes(v)||(u.email||'').includes(v)||(u.phone||'').includes(v)))}
-    function edt(i,n,e,p,pw){eid.value=i;en.value=n;ee.value=e;ep.value=p;epw.value=pw;mod.style.display='flex'}
-    async function sav(){if((await(await fetch('/api/admin/user/'+eid.value,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:en.value,email:ee.value,phone:ep.value,password:epw.value})})).json()).success){mod.style.display='none';ld()}}
+    function edt(idx){const u=us[idx];eid.value=u._id;en.value=u.name;ee.value=u.email||'';ep.value=u.phone||'';epw.value=u.password||'';etheme.value=u.theme||'wa-dark';elang.value=u.language||'en';eav.value=u.avatar||'';mod.style.display='flex'}
+    async function sav(){if((await(await fetch('/api/admin/user/'+eid.value,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:en.value,email:ee.value,phone:ep.value,password:epw.value,theme:etheme.value,language:elang.value,avatar:eav.value})})).json()).success){mod.style.display='none';ld()}}
     async function togBan(i){await fetch('/api/admin/user/'+i+'/ban',{method:'POST'});ld()}
-    async function del(i,n){if(confirm('Permanently delete '+n+'?')){await fetch('/api/admin/user/'+i,{method:'DELETE'});ld()}}
-    async function delG(i,n){if(confirm('Delete group '+n+'?')){await fetch('/api/admin/group/'+i,{method:'DELETE'});ld()}}
-    async function saveSys(){
-      const d=await(await fetch('/api/admin/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({announcement:ann.value,bannedWords:bwords.value,maintenance:maint.checked})})).json();
-      if(d.success) alert('System Settings Saved');
-    }
+    async function del(i,n){if(confirm('Delete '+n+'?')){await fetch('/api/admin/user/'+i,{method:'DELETE'});ld()}}
+    async function delG(i,n){if(confirm('Delete '+n+'?')){await fetch('/api/admin/group/'+i,{method:'DELETE'});ld()}}
+    async function saveAdmCreds(){const d=await(await fetch('/api/admin/credentials',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({newUsername:newAdmUser.value,newPassword:newAdmPass.value})})).json();if(d.success){alert('Updated!');localStorage.removeItem('hr_adm_ok');location.reload()}else alert(d.error)}
+    async function saveSys(){if((await(await fetch('/api/admin/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({announcement:ann.value,bannedWords:bwords.value,maintenance:maint.checked})})).json()).success)alert('Saved!')}
   </script>
 </body>
 </html>

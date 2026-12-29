@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{font-family:sans-serif;margin:0;background:#ece5dd;display:flex;flex-direction:column;height:100dvh}
+#h{background:#075e54;color:#fff;padding:15px;display:flex;justify-content:space-between;align-items:center;font-weight:bold}
+#auth,#prof{flex:1;display:flex;flex-direction:column;background:#fff;overflow-y:auto}
+#auth{justify-content:center;padding:25px;gap:12px}
+#auth input,#prof input,#prof textarea{padding:11px;border:1px solid #ccc;border-radius:8px;font-size:15px;width:100%;box-sizing:border-box}
+.btn{padding:12px;background:#128c7e;color:#fff;border:none;border-radius:8px;font-size:16px;font-weight:bold;width:100%;cursor:pointer}
+#chat{display:none;flex:1;flex-direction:column;overflow:hidden}
+#m{flex:1;list-style:none;margin:0;padding:15px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+#m li{background:#fff;padding:8px 12px;border-radius:10px;max-width:75%;word-wrap:break-word}
+.t{display:block;font-size:11px;color:#777;text-align:right;margin-top:4px}
+form{display:flex;padding:10px;background:#f0f0f0;gap:8px}
+#i{flex:1;padding:12px;border:none;border-radius:20px;outline:none}
+form button{background:#128c7e;color:#fff;border:none;padding:0 20px;border-radius:20px}
+</style>
+</head>
+<body>
+<div id="h"><span>Live Chat HR</span><div id="nav" style="display:none;gap:14px;font-size:13px"><span onclick="openProf()" style="cursor:pointer">Profile</span><span onclick="logout()" style="cursor:pointer">Logout</span></div></div>
+<div id="auth">
+  <h3 id="title" style="margin:0;color:#075e54;text-align:center">Login</h3>
+  <input id="nm" placeholder="Full Name" style="display:none"><input id="id" placeholder="Email Address"><input id="pw" type="password" placeholder="Password"><input id="otp" placeholder="Enter 6-digit OTP" style="display:none;border-color:#128c7e">
+  <button class="btn" onclick="submitAuth()" id="btn">Login</button>
+  <p onclick="toggle()" id="tgl" style="text-align:center;color:#128c7e;font-size:14px;margin:5px 0">Create new account</p>
+</div>
+<div id="prof" style="display:none">
+  <div id="cov" style="height:150px;background:#128c7e center/cover;position:relative"><label style="position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,0.6);color:#fff;padding:5px 10px;border-radius:6px;font-size:12px;cursor:pointer">Change Cover<input type="file" accept="image/*" hidden onchange="pickImg(this,'cov')"></label></div>
+  <div style="text-align:center;margin-top:-45px;position:relative"><img id="dp" src="data:image/svg+xml,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><circle cx='50' cy='50' r='50' fill='%23075e54'/></svg>" style="width:90px;height:90px;border-radius:50%;border:4px solid #fff;object-fit:cover;background:#eee"><br><label style="color:#128c7e;font-size:13px;font-weight:bold;cursor:pointer">Change Photo<input type="file" accept="image/*" hidden onchange="pickImg(this,'dp')"></label></div>
+  <div style="padding:15px;display:flex;flex-direction:column;gap:10px">
+    <small style="color:#666">Name</small><input id="pnm">
+    <small style="color:#666">Bio</small><textarea id="pbio" rows="2" placeholder="Write something about yourself..."></textarea>
+    <button class="btn" onclick="saveProf()">Save Profile</button>
+    <button class="btn" onclick="backChat()" style="background:#666">Back to Chat</button>
+  </div>
+</div>
+<div id="chat"><ul id="m"></ul><form id="f"><input id="i" placeholder="Message..." autocomplete="off"><button>Send</button></form></div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const s=io();let isSign=false,otpSent=false,cur=JSON.parse(localStorage.getItem("hr_u")||"null"),dpData="",covData="";
+const showChat=()=>{document.getElementById('auth').style.display='none';document.getElementById('prof').style.display='none';document.getElementById('chat').style.display='flex';document.getElementById('nav').style.display='flex';s.emit('get history')};
+if(cur)showChat();
+function openProf(){document.getElementById('chat').style.display='none';document.getElementById('prof').style.display='flex';s.emit('get profile',cur.id,u=>{cur=u;localStorage.setItem("hr_u",JSON.stringify(u));document.getElementById('pnm').value=u.name;document.getElementById('pbio').value=u.bio||'';dpData=u.dp||'';covData=u.cover||'';if(dpData)document.getElementById('dp').src=dpData;if(covData)document.getElementById('cov').style.backgroundImage=`url(${covData})`})}
+function backChat(){showChat()}
+function pickImg(el,type){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=e=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas'),max=type=='dp'?250:600,sc=Math.min(1,max/img.width);c.width=img.width*sc;c.height=img.height*sc;c.getContext('2d').drawImage(img,0,0,c.width,c.height);const url=c.toDataURL('image/jpeg',0.7);if(type=='dp'){dpData=url;document.getElementById('dp').src=url}else{covData=url;document.getElementById('cov').style.backgroundImage=`url(${url})`}};img.src=e.target.result};r.readAsDataURL(f)}
+function saveProf(){s.emit('save profile',{id:cur.id,name:document.getElementById('pnm').value,bio:document.getElementById('pbio').value,dp:dpData,cover:covData},r=>{if(r.ok){cur=r.user;localStorage.setItem("hr_u",JSON.stringify(cur));alert('Profile Saved!')}})}
+function toggle(){isSign=!isSign;otpSent=false;document.getElementById('nm').style.display=isSign?'block':'none';document.getElementById('otp').style.display='none';document.getElementById('title').innerText=isSign?'Sign Up':'Login';document.getElementById('btn').innerText=isSign?'Send OTP':'Login';document.getElementById('tgl').innerText=isSign?'Already have an account? Login':'Create new account'}
+function submitAuth(){const id=document.getElementById('id').value.trim(),pass=document.getElementById('pw').value,name=document.getElementById('nm').value.trim(),otp=document.getElementById('otp').value.trim();if(!isSign){if(!id||!pass)return alert('Fill all fields');return s.emit('login',{id,pass},r=>{if(!r.ok)return alert(r.msg);cur=r.user;localStorage.setItem("hr_u",JSON.stringify(cur));showChat()})}if(!otpSent){if(!id||!pass||!name)return alert('Fill all fields');document.getElementById('btn').innerText='Sending...';return s.emit('send otp',{id},r=>{document.getElementById('btn').innerText='Send OTP';if(!r.ok)return alert(r.msg);otpSent=true;document.getElementById('otp').style.display='block';document.getElementById('btn').innerText='Verify & Create';alert('OTP sent!')})}if(!otp)return alert('Enter OTP');s.emit('verify signup',{id,pass,name,otp},r=>{if(!r.ok)return alert(r.msg);cur=r.user;localStorage.setItem("hr_u",JSON.stringify(cur));showChat()})}
+function logout(){localStorage.removeItem("hr_u");location.reload()}
+const add=d=>{const l=document.createElement('li');l.innerHTML=`<b>${d.user}:</b> ${d.text}<span class="t">${d.time||''}</span>`;document.getElementById('m').appendChild(l);document.getElementById('m').scrollTop=99999};
+document.getElementById('f').onsubmit=e=>{e.preventDefault();const i=document.getElementById('i');if(i.value){const tm=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});s.emit('chat message',{user:cur.name,text:i.value,time:tm});i.value=''}};
+s.on('load history',h=>h.forEach(add));s.on('chat message',add);
+</script></body></html>

@@ -5,10 +5,10 @@ const fs = require("fs");
 
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server, { maxHttpBufferSize: 5e6 });
+const io = new Server(server, { maxHttpBufferSize: 10e6 });
 
-app.use(express.urlencoded({ extended: true, limit: "5mb" }));
-app.use(express.json({ limit: "5mb" }));
+app.use(express.urlencoded({ extended: true, limit: "10mb" }));
+app.use(express.json({ limit: "10mb" }));
 
 let history = fs.existsSync("messages.json") ? JSON.parse(fs.readFileSync("messages.json")) : [];
 let users = fs.existsSync("users.json") ? JSON.parse(fs.readFileSync("users.json")) : {};
@@ -57,9 +57,7 @@ io.on("connection", (socket) => {
 
   socket.on("login", (d, cb) => {
     let u = users[d.loginId];
-    if (!u) {
-      u = Object.values(users).find(user => user.phone === d.loginId);
-    }
+    if (!u) u = Object.values(users).find(user => user.phone === d.loginId);
     if (!u || u.pass !== d.pass) return cb({ ok: false, msg: "ইমেইল/নম্বর বা পাসওয়ার্ড ভুল হয়েছে!" });
     cb({ ok: true, user: u });
   });
@@ -85,11 +83,26 @@ io.on("connection", (socket) => {
     socket.emit("load history", roomMsgs);
   });
 
+  socket.on("mark seen", ({ room, viewerId }) => {
+    let changed = false;
+    history.forEach(m => {
+      if ((m.room || "public") === room && m.userId !== viewerId && !m.seen) {
+        m.seen = true;
+        changed = true;
+      }
+    });
+    if (changed) {
+      fs.writeFileSync("messages.json", JSON.stringify(history));
+      io.emit("messages seen", { room, viewerId });
+    }
+  });
+
   socket.on("chat message", (data) => {
     if (users[data.userId] && users[data.userId].dp) {
       data.dp = users[data.userId].dp;
     }
     data.room = data.room || "public";
+    data.seen = false;
     history.push(data);
     if (history.length > 500) history.shift();
     fs.writeFileSync("messages.json", JSON.stringify(history));
